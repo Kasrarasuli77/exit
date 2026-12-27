@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سیستم رهگیری ارسال، بیجک و باربری هوشمند</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <style>
+    body { font-family: 'Vazirmatn', sans-serif; background-color: #f3f4f6; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); }
+    .status-pulse { animation: pulse-red 2s infinite; }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xl shadow">🚚</div>
+        <div>
+          <h1 class="text-lg md:text-xl font-bold">سیستم رهگیری ارسال، بیجک و باربری هوشمند</h1>
+          <p class="text-xs text-slate-300">ثبت خروج بار، آرشیو رسید و استخراج فوق‌دقیق بیجک با هوش مصنوعی (Gemini OCR)</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+          <span>⚙️</span> تنظیمات API
+        </button>
+        <button onclick="exportBackup()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
+          💾 بکاپ JSON
+        </button>
+        <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium cursor-pointer transition">
+          📥 بازیابی
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+        <button onclick="openDispatchModal()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition flex items-center gap-1.5">
+          <span>+</span> ثبت خروج بار جدید
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Stats Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="text-xs text-slate-500 mb-1">کل ارسال‌ها</div>
+        <div id="stat-total" class="text-2xl font-black text-slate-800">0</div>
+      </div>
+      <div class="bg-amber-50 rounded-2xl p-4 shadow-sm border border-amber-200">
+        <div class="text-xs text-amber-700 mb-1">🟡 آماده ارسال</div>
+        <div id="stat-ready" class="text-2xl font-black text-amber-700">0</div>
+      </div>
+      <div class="bg-blue-50 rounded-2xl p-4 shadow-sm border border-blue-200">
+        <div class="text-xs text-blue-700 mb-1">🔵 تحویل باربری / در راه</div>
+        <div id="stat-transit" class="text-2xl font-black text-blue-700">0</div>
+      </div>
+      <div class="bg-emerald-50 rounded-2xl p-4 shadow-sm border border-emerald-200">
+        <div class="text-xs text-emerald-700 mb-1">🟢 تحویل شده</div>
+        <div id="stat-delivered" class="text-2xl font-black text-emerald-700">0</div>
+      </div>
+      <div class="bg-red-50 rounded-2xl p-4 shadow-sm border border-red-200 col-span-2 lg:col-span-1">
+        <div class="text-xs text-red-700 mb-1">🔴 نقص مدارک / تاخیر</div>
+        <div id="stat-alert" class="text-2xl font-black text-red-700">0</div>
+      </div>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      <div class="relative flex-1">
+        <input id="search-input" type="text" oninput="renderList()" placeholder="جستجو بر اساس نام مشتری، شماره بیجک، باربری، کابل، شماره تماس یا مقصد..."
+          class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm" />
+        <span class="absolute right-3 top-2.5 text-slate-400">🔍</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="filter-pills">
+        <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">همه</button>
+        <button data-filter="ready" onclick="setFilter('ready')" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-amber-100">آماده ارسال</button>
+        <button data-filter="transit" onclick="setFilter('transit')" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-100">در راه</button>
+        <button data-filter="delivered" onclick="setFilter('delivered')" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-100">تحویل شده</button>
+        <button data-filter="alert" onclick="setFilter('alert')" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-red-100">نقص / تاخیر</button>
+      </div>
+    </section>
+
+    <!-- Table / Cards -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+            <tr>
+              <th class="py-3 px-4 font-bold">وضعیت</th>
+              <th class="py-3 px-4 font-bold">مشتری / گیرنده</th>
+              <th class="py-3 px-4 font-bold">شرح کالا / کابل</th>
+              <th class="py-3 px-4 font-bold">باربری / راننده</th>
+              <th class="py-3 px-4 font-bold">شماره بیجک و تاریخ</th>
+              <th class="py-3 px-4 font-bold">رسید</th>
+              <th class="py-3 px-4 font-bold text-center">عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="dispatch-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="hidden py-14 text-center text-slate-400">
+        <div class="text-4xl mb-2">📦</div>
+        <p class="text-sm font-medium">هیچ مرسوله‌ای با این فیلتر پیدا نشد.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add/Edit Modal -->
+  <div id="dispatch-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+        <h2 id="modal-title" class="text-lg font-black text-slate-800">ثبت خروج بار جدید</h2>
+        <button onclick="closeDispatchModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-xl leading-none">×</button>
+      </div>
+
+      <form id="dispatch-form" onsubmit="saveDispatch(event)" class="p-6 space-y-6">
+        <input type="hidden" id="edit-id" />
+
+        <!-- Image Upload + Canvas Preprocessing + AI OCR -->
+        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">عکس بیجک / رسید باربری (با پیش‌پردازش و AI OCR)</h3>
+              <p class="text-xs text-slate-500">اگر عکس کج یا کم‌نور است، قبل از استخراج بچرخانید و کنتراست را تقویت کنید.</p>
+            </div>
+            <label class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+              📷 انتخاب / گرفتن عکس
+              <input id="receipt-file" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+            </label>
+          </div>
+
+          <div id="image-tools" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="rotateImage(90)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold">↻ چرخش ۹۰°</button>
+              <button type="button" onclick="toggleEnhance()" id="btn-enhance" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold">✨ بهبود کنتراست و خوانایی OCR</button>
+              <button type="button" onclick="resetImageEdits()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-600">بازنشانی تصویر</button>
+              <button type="button" onclick="runAIExtraction()" id="btn-ai-extract" class="mr-auto px-4 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-black shadow flex items-center gap-1.5">
+                <span>✨</span> استخراج فوق‌دقیق اطلاعات با AI
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div class="bg-slate-200 rounded-xl p-2 flex items-center justify-center max-h-80 overflow-hidden">
+                <canvas id="preview-canvas" class="max-w-full max-h-72 rounded-lg shadow bg-white"></canvas>
+              </div>
+              <div id="ai-status-box" class="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-2">
+                <div class="font-bold text-slate-800">وضعیت هوش مصنوعی:</div>
+                <p id="ai-status-text">تصویر آماده است. روی «استخراج فوق‌دقیق اطلاعات با AI» بزنید.</p>
+                <div id="ai-warnings" class="hidden bg-amber-50 border border-amber-200 text-amber-800 p-2 rounded-lg"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">نام مشتری / گیرنده *</label>
+            <input id="f-customer" required type="text" placeholder="مثلاً: خراسانی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">شماره تماس گیرنده / مشتری</label>
+            <input id="f-customer-phone" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">مقصد / شهر</label>
+            <input id="f-destination" type="text" placeholder="مثلاً: کاشان - تخلیه بار میهن تور" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">شرح کالا / سایز و متراژ کابل *</label>
+            <input id="f-items" required type="text" placeholder="مثلاً: 1 کلاف کابل مشکی بزرگ" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">شماره فاکتور داخلی</label>
+            <input id="f-invoice" type="text" dir="ltr" placeholder="مثلاً: 1405-218" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">نام باربری / راننده</label>
+            <input id="f-carrier" type="text" placeholder="مثلاً: میهن تور فردوسی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">تلفن باربری / راننده</label>
+            <input id="f-carrier-phone" type="text" dir="ltr" placeholder="021-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">شماره بیجک / بارنامه</label>
+            <input id="f-tracking" type="text" dir="ltr" placeholder="مثلاً: 14/1743222" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">تاریخ بیجک</label>
+            <input id="f-date" type="text" dir="ltr" placeholder="1405/10/05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">جمع کل کرایه (ریال)</label>
+            <input id="f-freight" type="text" dir="ltr" placeholder="7,650,000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">وضعیت ارسال</label>
+            <select id="f-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+              <option value="ready">🟡 آماده ارسال (منتظر راننده)</option>
+              <option value="transit">🔵 تحویل باربری / در راه</option>
+              <option value="delivered">🟢 تحویل گرفته شد</option>
+              <option value="alert">🔴 نقص مدارک / تاخیر</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">توضیحات تکمیلی (اطلاعات استخراج‌شده توسط هوش مصنوعی)</label>
+          <textarea id="f-notes" rows="4" placeholder="جزئیات کامل بیجک، فرستنده، ساعت، هشدارها..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeDispatchModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50">انصراف</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black shadow">ذخیره در سیستم</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-black text-slate-800">⚙️ تنظیمات هوش مصنوعی (Gemini API)</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-500 text-xl">×</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">کلید Gemini API Key</label>
+          <input id="api-key-input" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">کلید فقط روی مرورگر خودتان (localStorage) ذخیره می‌شود و به جای دیگری فرستاده نمی‌شود.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">مدل Vision</label>
+          <select id="api-model-select" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-white">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (سریع و دقیق - پیشنهادی)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (فوق‌دقیق برای دست‌خط‌های سخت)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">بستن</button>
+          <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">ذخیره تنظیمات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl border-4 border-white" />
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-bold"></div>
+
+  <script>
+    const STORAGE_KEY = 'dispatch_tracker_records_v2';
+    const SETTINGS_KEY = 'dispatch_tracker_settings_v2';
+
+    const DEFAULT_RECORDS = [
+      {
+        id: 'sample-1',
+        customer: 'خراسانی',
+        customerPhone: '09123607885',
+        destination: 'کاشان - تخلیه بار میهن تور',
+        items: '1 کلاف کابل مشکی بزرگ',
+        invoice: '1405-001',
+        carrier: 'شرکت حمل و نقل میهن تور فردوسی',
+        carrierPhone: '021-66735582',
+        tracking: '14/1743222',
+        date: '1405/10/05',
+        freight: '7,650,000',
+        status: 'transit',
+        notes: 'فرستنده: رسولی | ساعت صدور: 19:09 | ارزش کالا/توضیح: بیمه بارنامه 15,000 ریال + کرایه حمل 7,500,000 ریال | سایر شماره‌ها روی بیجک: 091345488985 - 03155587965',
+        imageData: '',
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_RECORDS;
+    let currentFilter = 'all';
+
+    // Canvas state
+    let originalImgObj = null;
+    let currentRotation = 0;
+    let isEnhanced = false;
+    let currentProcessedBase64 = '';
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderList();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function isDelayed(rec) {
+      if (rec.status === 'delivered') return false;
+      const ageHours = (Date.now() - new Date(rec.createdAt).getTime()) / 36e5;
+      return (rec.status === 'transit' && ageHours >= 24) || !rec.imageData && rec.status === 'transit';
+    }
+
+    function statusBadge(rec) {
+      const map = {
+        ready: { label: '🟡 آماده ارسال', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+        transit: { label: '🔵 تحویل باربری / در راه', cls: 'bg-blue-100 text-blue-800 border-blue-300' },
+        delivered: { label: '🟢 تحویل شده', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+        alert: { label: '🔴 نقص مدارک / تاخیر', cls: 'bg-red-100 text-red-800 border-red-300 status-pulse' }
+      };
+      const st = map[rec.status] || map.ready;
+      return `<button onclick="cycleStatus('${rec.id}')" title="برای تغییر وضعیت کلیک کنید" class="px-2.5 py-1 rounded-full border text-xs font-bold whitespace-nowrap transition hover:opacity-80 ${st.cls}">${st.label}</button>`;
+    }
+
+    function cycleStatus(id) {
+      const order = ['ready', 'transit', 'delivered', 'alert'];
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      r.status = order[(order.indexOf(r.status) + 1) % order.length];
+      saveRecords();
+      showToast('وضعیت مرسوله به‌روزرسانی شد');
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === f) {
+          btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white';
+        } else {
+          btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderList();
+    }
+
+    function renderList() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      document.getElementById('stat-total').textContent = records.length;
+      document.getElementById('stat-ready').textContent = records.filter(r => r.status === 'ready').length;
+      document.getElementById('stat-transit').textContent = records.filter(r => r.status === 'transit').length;
+      document.getElementById('stat-delivered').textContent = records.filter(r => r.status === 'delivered').length;
+      document.getElementById('stat-alert').textContent = records.filter(r => r.status === 'alert' || isDelayed(r)).length;
+
+      const filtered = records.filter(r => {
+        if (currentFilter === 'alert' && !(r.status === 'alert' || isDelayed(r))) return false;
+        if (currentFilter !== 'all' && currentFilter !== 'alert' && r.status !== currentFilter) return false;
+        if (!q) return true;
+        return [r.customer, r.customerPhone, r.destination, r.items, r.carrier, r.carrierPhone, r.tracking, r.invoice, r.notes]
+          .join(' ').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('dispatch-tbody');
+      const empty = document.getElementById('empty-state');
+      if (!filtered.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(r => {
+        const delayedWarn = isDelayed(r) && r.status !== 'alert'
+          ? `<div class="text-[10px] text-red-600 font-bold mt-1">⚠ فاقد عکس رسید یا تاخیر</div>`
+          : '';
+        const imgCell = r.imageData
+          ? `<img src="${r.imageData}" onclick="openLightbox('${r.imageData}')" class="w-11 h-11 object-cover rounded-lg border border-slate-300 cursor-zoom-in hover:scale-105 transition" />`
+          : `<span class="text-xs text-slate-400">بدون عکس</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition align-top">
+            <td class="py-3 px-4">${statusBadge(r)}${delayedWarn}</td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${r.customer || '-'}</div>
+              <div class="text-xs text-slate-500 font-mono" dir="ltr">${r.customerPhone || ''}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${r.destination || ''}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-800">${r.items || '-'}</div>
+              ${r.invoice ? `<div class="text-[11px] text-slate-500 mt-0.5">فاکتور: <span class="font-mono">${r.invoice}</span></div>` : ''}
+              ${r.notes ? `<div class="text-[11px] text-slate-500 mt-1 max-w-xs line-clamp-2" title="${r.notes.replace(/"/g,'&quot;')}">${r.notes}</div>` : ''}
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-800">${r.carrier || '-'}</div>
+              <div class="text-xs text-slate-500 font-mono" dir="ltr">${r.carrierPhone || ''}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-mono font-bold text-slate-900" dir="ltr">${r.tracking || '-'}</div>
+              <div class="text-xs text-slate-500 font-mono" dir="ltr">${r.date || ''}</div>
+              ${r.freight ? `<div class="text-[11px] text-emerald-700 font-bold mt-0.5">${r.freight} ریال</div>` : ''}
+            </td>
+            <td class="py-3 px-4">${imgCell}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center justify-center gap-1.5">
+                <button onclick="copyWhatsApp('${r.id}')" title="کپی گزارش برای واتساپ مشتری" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">واتساپ</button>
+                <button onclick="editDispatch('${r.id}')" title="ویرایش" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">ویرایش</button>
+                <button onclick="deleteDispatch('${r.id}')" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">🗑</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function copyWhatsApp(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      const text = [
+        `📦 *اطلاعات ارسال بار*`,
+        `👤 گیرنده: ${r.customer || '-'}`,
+        `🔌 شرح کالا: ${r.items || '-'}`,
+        `🚚 باربری/راننده: ${r.carrier || '-'}`,
+        r.carrierPhone ? `📞 تلفن باربری: ${r.carrierPhone}` : '',
+        r.tracking ? `🧾 شماره بیجک: ${r.tracking}` : '',
+        r.date ? `📅 تاریخ: ${r.date}` : '',
+        r.destination ? `📍 مقصد: ${r.destination}` : '',
+        r.freight ? `💰 کرایه حمل: ${r.freight} ریال` : ''
+      ].filter(Boolean).join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('گزارش ارسال برای واتساپ کپی شد ✅');
+      });
+    }
+
+    function openDispatchModal() {
+      document.getElementById('dispatch-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('modal-title').textContent = 'ثبت خروج بار جدید';
+      document.getElementById('image-tools').classList.add('hidden');
+      document.getElementById('ai-warnings').classList.add('hidden');
+      originalImgObj = null;
+      currentRotation = 0;
+      isEnhanced = false;
+      currentProcessedBase64 = '';
+      document.getElementById('dispatch-modal').classList.remove('hidden');
+      document.getElementById('dispatch-modal').classList.add('flex');
+    }
+
+    function closeDispatchModal() {
+      document.getElementById('dispatch-modal').classList.add('hidden');
+      document.getElementById('dispatch-modal').classList.remove('flex');
+    }
+
+    function editDispatch(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      openDispatchModal();
+      document.getElementById('modal-title').textContent = 'ویرایش مرسوله';
+      document.getElementById('edit-id').value = r.id;
+      document.getElementById('f-customer').value = r.customer || '';
+      document.getElementById('f-customer-phone').value = r.customerPhone || '';
+      document.getElementById('f-destination').value = r.destination || '';
+      document.getElementById('f-items').value = r.items || '';
+      document.getElementById('f-invoice').value = r.invoice || '';
+      document.getElementById('f-carrier').value = r.carrier || '';
+      document.getElementById('f-carrier-phone').value = r.carrierPhone || '';
+      document.getElementById('f-tracking').value = r.tracking || '';
+      document.getElementById('f-date').value = r.date || '';
+      document.getElementById('f-freight').value = r.freight || '';
+      document.getElementById('f-status').value = r.status || 'ready';
+      document.getElementById('f-notes').value = r.notes || '';
+      if (r.imageData) {
+        const img = new Image();
+        img.onload = () => {
+          originalImgObj = img;
+          currentRotation = 0;
+          isEnhanced = false;
+          drawCanvas();
+          document.getElementById('image-tools').classList.remove('hidden');
+        };
+        img.src = r.imageData;
+      }
+    }
+
+    function deleteDispatch(id) {
+      if (!confirm('آیا از حذف این مرسوله مطمئن هستید؟')) return;
+      records = records.filter(x => x.id !== id);
+      saveRecords();
+      showToast('مرسوله حذف شد');
+    }
+
+    function saveDispatch(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-id').value;
+      const payload = {
+        id: editId || ('rec-' + Date.now()),
+        customer: document.getElementById('f-customer').value.trim(),
+        customerPhone: document.getElementById('f-customer-phone').value.trim(),
+        destination: document.getElementById('f-destination').value.trim(),
+        items: document.getElementById('f-items').value.trim(),
+        invoice: document.getElementById('f-invoice').value.trim(),
+        carrier: document.getElementById('f-carrier').value.trim(),
+        carrierPhone: document.getElementById('f-carrier-phone').value.trim(),
+        tracking: document.getElementById('f-tracking').value.trim(),
+        date: document.getElementById('f-date').value.trim(),
+        freight: document.getElementById('f-freight').value.trim(),
+        status: document.getElementById('f-status').value,
+        notes: document.getElementById('f-notes').value.trim(),
+        imageData: currentProcessedBase64 || (editId ? (records.find(x => x.id === editId)?.imageData || '') : ''),
+        createdAt: editId ? (records.find(x => x.id === editId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+      };
+
+      if (editId) {
+        records = records.map(x => x.id === editId ? payload : x);
+        showToast('تغییرات ذخیره شد ✅');
+      } else {
+        records.unshift(payload);
+        showToast('مرسوله جدید ثبت شد ✅');
+      }
+      saveRecords();
+      closeDispatchModal();
+    }
+
+    // Image Upload & Preprocessing
+    function handleImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          originalImgObj = img;
+          currentRotation = 0;
+          isEnhanced = false;
+          document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
+          drawCanvas();
+          document.getElementById('image-tools').classList.remove('hidden');
+          document.getElementById('ai-status-text').textContent = 'تصویر بارگذاری شد. در صورت نیاز بچرخانید و روی دکمه AI بزنید.';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function rotateImage(deg) {
+      currentRotation = (currentRotation + deg) % 360;
+      drawCanvas();
+    }
+
+    function toggleEnhance() {
+      isEnhanced = !isEnhanced;
+      const btn = document.getElementById('btn-enhance');
+      if (isEnhanced) {
+        btn.classList.add('bg-amber-100', 'border-amber-400');
+      } else {
+        btn.classList.remove('bg-amber-100', 'border-amber-400');
+      }
+      drawCanvas();
+    }
+
+    function resetImageEdits() {
+      currentRotation = 0;
+      isEnhanced = false;
+      document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
+      drawCanvas();
+    }
+
+    function drawCanvas() {
+      if (!originalImgObj) return;
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d');
+      const maxDim = 1400;
+      let w = originalImgObj.width;
+      let h = originalImgObj.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      if (currentRotation === 90 || currentRotation === 270) {
+        canvas.width = h;
+        canvas.height = w;
+      } else {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((currentRotation * Math.PI) / 180);
+      if (isEnhanced) {
+        ctx.filter = 'grayscale(100%) contrast(165%) brightness(108%)';
+      } else {
+        ctx.filter = 'none';
+      }
+      ctx.drawImage(originalImgObj, -w / 2, -h / 2, w, h);
+      ctx.restore();
+
+      currentProcessedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    // Gemini API OCR
+    async function runAIExtraction() {
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      const apiKey = (settings.apiKey || '').trim();
+      const model = settings.model || 'gemini-2.5-flash';
+
+      if (!apiKey) {
+        openSettingsModal();
+        showToast('لطفاً ابتدا کلید Gemini API را وارد کنید');
+        return;
+      }
+      if (!currentProcessedBase64) {
+        showToast('ابتدا عکس بیجک را انتخاب کنید');
+        return;
+      }
+
+      const btn = document.getElementById('btn-ai-extract');
+      const statusText = document.getElementById('ai-status-text');
+      const warnBox = document.getElementById('ai-warnings');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> در حال اسکن فوق‌دقیق...';
+      statusText.textContent = 'در حال ارسال تصویر به Gemini Vision و استخراج ارقام و مشخصات...';
+      warnBox.classList.add('hidden');
+
+      const base64Data = currentProcessedBase64.split(',')[1];
+      const prompt = `این تصویر یک بیجک / قرارداد حمل باربری ایرانی است. تمام اطلاعات را با دقت فوق‌العاده بالا استخراج کن.
+قوانین مهم:
+1. تمام ارقام فارسی و عربی را حتماً به انگلیسی (0-9) تبدیل کن.
+2. شماره بیجک/بارنامه، تاریخ، ساعت، نام باربری، تلفن‌های باربری، نام گیرنده، شماره موبایل گیرنده، نام فرستنده، مقصد، شرح کالا و جمع کل کرایه را با دقت بخوان.
+3. اگر رقمی ناخوانا یا مشکوک است، حدس نزن و در فیلد warnings بنویس.`;
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          carrier_name: { type: 'STRING' },
+          carrier_phones: { type: 'STRING' },
+          tracking_number: { type: 'STRING' },
+          date: { type: 'STRING' },
+          time: { type: 'STRING' },
+          sender_name: { type: 'STRING' },
+          receiver_name: { type: 'STRING' },
+          receiver_phone: { type: 'STRING' },
+          destination: { type: 'STRING' },
+          items_description: { type: 'STRING' },
+          total_freight_rial: { type: 'STRING' },
+          warnings: { type: 'STRING' },
+          extra_details: { type: 'STRING' }
+        }
+      };
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: 'application/json',
+              responseSchema: schema
+            }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'خطا در ارتباط با Gemini API');
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(rawText);
+
+        if (parsed.receiver_name) document.getElementById('f-customer').value = parsed.receiver_name;
+        if (parsed.receiver_phone) document.getElementById('f-customer-phone').value = parsed.receiver_phone;
+        if (parsed.destination) document.getElementById('f-destination').value = parsed.destination;
+        if (parsed.items_description) document.getElementById('f-items').value = parsed.items_description;
+        if (parsed.carrier_name) document.getElementById('f-carrier').value = parsed.carrier_name;
+        if (parsed.carrier_phones) document.getElementById('f-carrier-phone').value = parsed.carrier_phones;
+        if (parsed.tracking_number) document.getElementById('f-tracking').value = parsed.tracking_number;
+        if (parsed.date) document.getElementById('f-date').value = parsed.date;
+        if (parsed.total_freight_rial) document.getElementById('f-freight').value = parsed.total_freight_rial;
+
+        const notesParts = [];
+        if (parsed.sender_name) notesParts.push(`فرستنده: ${parsed.sender_name}`);
+        if (parsed.time) notesParts.push(`ساعت: ${parsed.time}`);
+        if (parsed.extra_details) notesParts.push(parsed.extra_details);
+        if (notesParts.length) {
+          document.getElementById('f-notes').value = notesParts.join(' | ');
+        }
+
+        if (parsed.warnings && parsed.warnings.trim()) {
+          warnBox.textContent = `⚠ هشدار هوش مصنوعی: ${parsed.warnings}`;
+          warnBox.classList.remove('hidden');
+        }
+        statusText.textContent = '✅ اطلاعات بیجک با موفقیت استخراج و در فیلدها قرار داده شد.';
+        showToast('استخراج هوشمند انجام شد ✨');
+      } catch (err) {
+        statusText.textContent = `❌ خطا: ${err.message}`;
+        showToast('خطا در استخراج اطلاعات');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨</span> استخراج فوق‌دقیق اطلاعات با AI';
+      }
+    }
+
+    // Settings
+    function openSettingsModal() {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      document.getElementById('api-key-input').value = s.apiKey || '';
+      document.getElementById('api-model-select').value = s.model || 'gemini-2.5-flash';
+      document.getElementById('settings-modal').classList.remove('hidden');
+      document.getElementById('settings-modal').classList.add('flex');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('settings-modal').classList.remove('flex');
+    }
+    function saveSettings() {
+      const apiKey = document.getElementById('api-key-input').value.trim();
+      const model = document.getElementById('api-model-select').value;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey, model }));
+      closeSettingsModal();
+      showToast('تنظیمات API ذخیره شد');
+    }
+
+    // Backup / Restore
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `dispatch-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+    function importBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data)) throw new Error('فرمت نامعتبر است');
+          records = data;
+          saveRecords();
+          showToast('بکاپ با موفقیت بازیابی شد ✅');
+        } catch (err) {
+          showToast('خطا در فایل بکاپ');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Lightbox
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+      document.getElementById('lightbox-modal').classList.add('flex');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+      document.getElementById('lightbox-modal').classList.remove('flex');
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
