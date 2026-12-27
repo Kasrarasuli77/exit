@@ -25,13 +25,19 @@
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xl shadow">🚚</div>
         <div>
           <h1 class="text-lg md:text-xl font-bold">سیستم رهگیری ارسال، بیجک و باربری هوشمند</h1>
-          <p class="text-xs text-slate-300">ثبت خروج بار، آرشیو رسید و استخراج فوق‌دقیق بیجک با هوش مصنوعی (Gemini OCR)</p>
+          <p class="text-xs text-slate-300 flex items-center gap-2">
+            <span>ثبت خروج بار، آرشیو گوگل شیت/درایو و OCR با هوش مصنوعی</span>
+            <span id="sync-indicator" class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] text-emerald-400 border border-slate-700">● متصل به شیت</span>
+          </p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="syncFromSheet()" id="btn-sync" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <span>🔄</span> دریافت از شیت
+        </button>
         <button onclick="openSettingsModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
-          <span>⚙️</span> تنظیمات API
+          <span>⚙️</span> تنظیمات API / شیت
         </button>
         <button onclick="exportBackup()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
           💾 بکاپ JSON
@@ -225,7 +231,7 @@
 
         <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
           <button type="button" onclick="closeDispatchModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50">انصراف</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black shadow">ذخیره در سیستم</button>
+          <button type="submit" id="btn-save-submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black shadow">ذخیره و ارسال به شیت</button>
         </div>
       </form>
     </div>
@@ -235,14 +241,19 @@
   <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-black text-slate-800">⚙️ تنظیمات هوش مصنوعی (Gemini API)</h3>
+        <h3 class="font-black text-slate-800">⚙️ تنظیمات هوش مصنوعی و گوگل شیت</h3>
         <button onclick="closeSettingsModal()" class="text-slate-500 text-xl">×</button>
       </div>
       <div class="p-6 space-y-4">
         <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">لینک وب‌اپ گوگل شیت (Apps Script URL)</label>
+          <input id="sheet-url-input" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-amber-500 outline-none" />
+          <p class="text-[11px] text-emerald-700 mt-1">لینک شیت شما به‌صورت پیش‌فرض تنظیم شده است.</p>
+        </div>
+        <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">کلید Gemini API Key</label>
           <input id="api-key-input" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none" />
-          <p class="text-[11px] text-slate-500 mt-1">کلید فقط روی مرورگر خودتان (localStorage) ذخیره می‌شود و به جای دیگری فرستاده نمی‌شود.</p>
+          <p class="text-[11px] text-slate-500 mt-1">کلید فقط روی مرورگر خودتان (localStorage) ذخیره می‌شود.</p>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">مدل Vision</label>
@@ -271,6 +282,7 @@
   <script>
     const STORAGE_KEY = 'dispatch_tracker_records_v2';
     const SETTINGS_KEY = 'dispatch_tracker_settings_v2';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwpKm_VVwZ_E5W2AMDAih5_Fgp0ZoCWeIr8ptkupdR3U7DWF4cLQ05aNmmDQirUn5CrSw/exec';
 
     const DEFAULT_RECORDS = [
       {
@@ -287,6 +299,7 @@
         freight: '7,650,000',
         status: 'transit',
         notes: 'فرستنده: رسولی | ساعت صدور: 19:09 | ارزش کالا/توضیح: بیمه بارنامه 15,000 ریال + کرایه حمل 7,500,000 ریال | سایر شماره‌ها روی بیجک: 091345488985 - 03155587965',
+        imageUrl: '',
         imageData: '',
         createdAt: new Date().toISOString()
       }
@@ -301,6 +314,17 @@
     let isEnhanced = false;
     let currentProcessedBase64 = '';
 
+    function getSheetUrl() {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      return (s.sheetUrl || DEFAULT_SHEET_URL).trim();
+    }
+
+    function setSyncStatus(text, colorCls) {
+      const el = document.getElementById('sync-indicator');
+      el.textContent = text;
+      el.className = `px-2 py-0.5 rounded-full bg-slate-800 text-[10px] border border-slate-700 ${colorCls}`;
+    }
+
     function saveRecords() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       renderList();
@@ -310,13 +334,101 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2800);
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    // Google Sheets Sync Functions
+    async function syncFromSheet() {
+      const url = getSheetUrl();
+      if (!url) return;
+      const btn = document.getElementById('btn-sync');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> در حال دریافت...';
+      setSyncStatus('● در حال همگام‌سازی...', 'text-amber-400');
+
+      try {
+        const res = await fetch(url);
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          if (rows.length > 0) {
+            records = rows.map(r => ({
+              id: String(r.ID || ''),
+              customer: String(r.Customer || ''),
+              customerPhone: String(r.CustomerPhone || ''),
+              destination: String(r.Destination || ''),
+              items: String(r.Items || ''),
+              invoice: String(r.Invoice || ''),
+              carrier: String(r.Carrier || ''),
+              carrierPhone: String(r.CarrierPhone || ''),
+              tracking: String(r.Tracking || ''),
+              date: String(r.Date || ''),
+              freight: String(r.Freight || ''),
+              status: String(r.Status || 'ready'),
+              notes: String(r.Notes || ''),
+              imageUrl: String(r.ImageUrl || ''),
+              imageData: '',
+              createdAt: String(r.CreatedAt || new Date().toISOString())
+            })).reverse();
+            saveRecords();
+            showToast(`✅ ${records.length} مرسوله از گوگل شیت دریافت شد`);
+          } else {
+            showToast('شیت متصل است (فعلاً ردیفی ثبت نشده)');
+          }
+          setSyncStatus('● متصل به شیت', 'text-emerald-400');
+        }
+      } catch (err) {
+        setSyncStatus('● خطای اتصال به شیت', 'text-red-400');
+        showToast('خطا در دریافت اطلاعات از گوگل شیت');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔄</span> دریافت از شیت';
+      }
+    }
+
+    async function pushToSheet(record) {
+      const url = getSheetUrl();
+      if (!url) return null;
+      setSyncStatus('● در حال ذخیره در شیت...', 'text-amber-400');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ record })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setSyncStatus('● متصل به شیت', 'text-emerald-400');
+          return data;
+        }
+        throw new Error(data.error || 'خطای نامشخص');
+      } catch (err) {
+        setSyncStatus('● خطای ذخیره در شیت', 'text-red-400');
+        showToast('ذخیره محلی انجام شد، اما ارسال به شیت با خطا مواجه شد');
+        return null;
+      }
+    }
+
+    async function deleteFromSheet(id) {
+      const url = getSheetUrl();
+      if (!url) return;
+      setSyncStatus('● در حال حذف از شیت...', 'text-amber-400');
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        setSyncStatus('● متصل به شیت', 'text-emerald-400');
+      } catch (err) {
+        setSyncStatus('● خطای حذف از شیت', 'text-red-400');
+      }
     }
 
     function isDelayed(rec) {
       if (rec.status === 'delivered') return false;
       const ageHours = (Date.now() - new Date(rec.createdAt).getTime()) / 36e5;
-      return (rec.status === 'transit' && ageHours >= 24) || !rec.imageData && rec.status === 'transit';
+      const hasImage = !!(rec.imageData || rec.imageUrl);
+      return (rec.status === 'transit' && ageHours >= 24) || (!hasImage && rec.status === 'transit');
     }
 
     function statusBadge(rec) {
@@ -330,13 +442,14 @@
       return `<button onclick="cycleStatus('${rec.id}')" title="برای تغییر وضعیت کلیک کنید" class="px-2.5 py-1 rounded-full border text-xs font-bold whitespace-nowrap transition hover:opacity-80 ${st.cls}">${st.label}</button>`;
     }
 
-    function cycleStatus(id) {
+    async function cycleStatus(id) {
       const order = ['ready', 'transit', 'delivered', 'alert'];
       const r = records.find(x => x.id === id);
       if (!r) return;
       r.status = order[(order.indexOf(r.status) + 1) % order.length];
       saveRecords();
       showToast('وضعیت مرسوله به‌روزرسانی شد');
+      await pushToSheet(r);
     }
 
     function setFilter(f) {
@@ -380,8 +493,9 @@
         const delayedWarn = isDelayed(r) && r.status !== 'alert'
           ? `<div class="text-[10px] text-red-600 font-bold mt-1">⚠ فاقد عکس رسید یا تاخیر</div>`
           : '';
-        const imgCell = r.imageData
-          ? `<img src="${r.imageData}" onclick="openLightbox('${r.imageData}')" class="w-11 h-11 object-cover rounded-lg border border-slate-300 cursor-zoom-in hover:scale-105 transition" />`
+        const imgSrc = r.imageUrl || r.imageData;
+        const imgCell = imgSrc
+          ? `<img src="${imgSrc}" onclick="openLightbox('${imgSrc}')" class="w-11 h-11 object-cover rounded-lg border border-slate-300 cursor-zoom-in hover:scale-105 transition" />`
           : `<span class="text-xs text-slate-400">بدون عکس</span>`;
 
         return `
@@ -475,8 +589,10 @@
       document.getElementById('f-freight').value = r.freight || '';
       document.getElementById('f-status').value = r.status || 'ready';
       document.getElementById('f-notes').value = r.notes || '';
-      if (r.imageData) {
+      const src = r.imageData || r.imageUrl;
+      if (src) {
         const img = new Image();
+        img.crossOrigin = 'anonymous';
         img.onload = () => {
           originalImgObj = img;
           currentRotation = 0;
@@ -484,20 +600,27 @@
           drawCanvas();
           document.getElementById('image-tools').classList.remove('hidden');
         };
-        img.src = r.imageData;
+        img.src = src;
       }
     }
 
-    function deleteDispatch(id) {
+    async function deleteDispatch(id) {
       if (!confirm('آیا از حذف این مرسوله مطمئن هستید؟')) return;
       records = records.filter(x => x.id !== id);
       saveRecords();
       showToast('مرسوله حذف شد');
+      await deleteFromSheet(id);
     }
 
-    function saveDispatch(e) {
+    async function saveDispatch(e) {
       e.preventDefault();
+      const saveBtn = document.getElementById('btn-save-submit');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ در حال ذخیره در شیت و درایو...';
+
       const editId = document.getElementById('edit-id').value;
+      const existing = editId ? records.find(x => x.id === editId) : null;
+
       const payload = {
         id: editId || ('rec-' + Date.now()),
         customer: document.getElementById('f-customer').value.trim(),
@@ -512,18 +635,27 @@
         freight: document.getElementById('f-freight').value.trim(),
         status: document.getElementById('f-status').value,
         notes: document.getElementById('f-notes').value.trim(),
-        imageData: currentProcessedBase64 || (editId ? (records.find(x => x.id === editId)?.imageData || '') : ''),
-        createdAt: editId ? (records.find(x => x.id === editId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+        imageUrl: existing?.imageUrl || '',
+        imageData: currentProcessedBase64 || '',
+        createdAt: existing?.createdAt || new Date().toISOString()
       };
+
+      const res = await pushToSheet(payload);
+      if (res && res.imageUrl) {
+        payload.imageUrl = res.imageUrl;
+        payload.imageData = ''; // چون در درایو ذخیره شده، دیگر حافظه مرورگر پر نمی‌شود
+      }
 
       if (editId) {
         records = records.map(x => x.id === editId ? payload : x);
-        showToast('تغییرات ذخیره شد ✅');
+        showToast('تغییرات در گوگل شیت ذخیره شد ✅');
       } else {
         records.unshift(payload);
-        showToast('مرسوله جدید ثبت شد ✅');
+        showToast('مرسوله جدید در شیت و درایو ثبت شد ✅');
       }
       saveRecords();
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'ذخیره و ارسال به شیت';
       closeDispatchModal();
     }
 
@@ -717,6 +849,7 @@
     // Settings
     function openSettingsModal() {
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      document.getElementById('sheet-url-input').value = s.sheetUrl || DEFAULT_SHEET_URL;
       document.getElementById('api-key-input').value = s.apiKey || '';
       document.getElementById('api-model-select').value = s.model || 'gemini-2.5-flash';
       document.getElementById('settings-modal').classList.remove('hidden');
@@ -727,11 +860,12 @@
       document.getElementById('settings-modal').classList.remove('flex');
     }
     function saveSettings() {
+      const sheetUrl = document.getElementById('sheet-url-input').value.trim() || DEFAULT_SHEET_URL;
       const apiKey = document.getElementById('api-key-input').value.trim();
       const model = document.getElementById('api-model-select').value;
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ apiKey, model }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ sheetUrl, apiKey, model }));
       closeSettingsModal();
-      showToast('تنظیمات API ذخیره شد');
+      showToast('تنظیمات ذخیره شد ✅');
     }
 
     // Backup / Restore
@@ -772,6 +906,7 @@
     }
 
     renderList();
+    syncFromSheet();
   </script>
 </body>
 </html>
