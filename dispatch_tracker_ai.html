@@ -8,7 +8,7 @@
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <style>
     body { font-family: 'Vazirmatn', sans-serif; }
-    .modal-backdrop { background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(5px); }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.72); backdrop-filter: blur(5px); }
     .status-pulse { animation: pulse-red 2s infinite; }
     @keyframes pulse-red {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
@@ -19,10 +19,35 @@
     .dark-mode input, .dark-mode select, .dark-mode textarea { background-color: #0f172a !important; border-color: #475569 !important; color: #f8fafc !important; }
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
+
+    /* A6 Print Styling */
     @media print {
+      @page { size: 105mm 148mm; margin: 4mm; }
       body * { visibility: hidden; }
       #print-label-area, #print-label-area * { visibility: visible; }
-      #print-label-area { position: absolute; left: 0; top: 0; width: 100%; display: block !important; background: white; color: black; padding: 20px; }
+      #print-label-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block !important;
+        background: white !important;
+        color: black !important;
+      }
+      .a6-page {
+        width: 97mm;
+        height: 138mm;
+        box-sizing: border-box;
+        page-break-after: always;
+        break-after: page;
+        background: white;
+        color: black;
+        padding: 4mm;
+      }
+      .a6-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
     }
   </style>
 </head>
@@ -52,7 +77,7 @@
         <div>
           <h1 class="text-base md:text-lg font-black">سیستم هوشمند رهگیری ارسال، بیجک و باربری <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 mr-1">PRO</span></h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-2">
-            <span>مدیریت کرایه، واتساپ مستقیم، لیبل چاپ و OCR هوش مصنوعی</span>
+            <span>مدیریت کرایه، واتساپ مستقیم، تولید بیجک A6 و OCR هوش مصنوعی</span>
             <span id="sync-indicator" class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] text-emerald-400 border border-slate-700">● متصل به شیت</span>
           </p>
         </div>
@@ -61,8 +86,11 @@
       <div class="flex flex-wrap items-center gap-1.5">
         <button onclick="toggleDarkMode()" title="حالت شب / روز" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition">🌙</button>
         <button onclick="toggleViewMode()" id="btn-view-mode" title="تغییر نمای جدول/کارت" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition">🃏 کارت</button>
+        <button onclick="openBijakModal()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center gap-1 shadow transition">
+          <span>🧾</span> تولید بیجک A6
+        </button>
         <button onclick="openReportModal()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 transition">
-          <span>📊</span> گزارش باربری‌ها
+          <span>📊</span> گزارش
         </button>
         <button onclick="syncFromSheet()" id="btn-sync" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 transition">
           <span>🔄</span> همگام‌سازی
@@ -176,7 +204,82 @@
 
   </main>
 
-  <!-- Add/Edit Modal -->
+  <!-- Bijak Generator Modal (A6 Dual-Page) -->
+  <div id="bijak-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+        <div>
+          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک ۲ برگی (مخصوص کاغذ A6)</h2>
+          <p class="text-[11px] text-slate-500">برگ ۱: لیبل روی کابل/کارتن | برگ ۲: حواله تحویل به باربری</p>
+        </div>
+        <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Professional Sender Selector Cards -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-black text-slate-800">۱. انتخاب فرستنده (روی کارت کلیک کنید)</label>
+            <button type="button" onclick="closeBijakModal();openSettingsModal();" class="text-xs font-bold text-sky-600 hover:underline">+ مدیریت / افزودن فرستنده در تنظیمات</button>
+          </div>
+          <div id="bijak-sender-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Bijak Form Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-200 pt-5">
+          <div>
+            <label class="block text-xs font-bold mb-1">نام باربری محترم</label>
+            <input id="b-carrier" list="dl-carriers" type="text" placeholder="مثلاً: میهن تور / وطن" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">تاریخ روز</label>
+            <input id="b-date" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">تعداد و نوع بسته</label>
+            <div class="flex gap-1.5">
+              <input id="b-qty" type="number" min="1" value="1" class="w-16 px-2 py-2 rounded-xl border border-slate-300 text-sm font-mono text-center outline-none" />
+              <select id="b-unit" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                <option value="کلاف کابل">کلاف کابل</option>
+                <option value="قرقره کابل">قرقره کابل</option>
+                <option value="گونی">گونی</option>
+                <option value="کارتن">کارتن</option>
+                <option value="بسته">بسته</option>
+                <option value="توپ">توپ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold mb-1">شرح دقیق اجناس تحویل داده شده (اختیاری - مثلاً سایز کابل)</label>
+            <input id="b-items-desc" type="text" placeholder="مثلاً: کابل 2*16 مشکی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">شهر / مقصد گیرنده *</label>
+            <input id="b-city" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">نام خانوادگی / نام گیرنده *</label>
+            <input id="b-receiver" list="dl-customers" type="text" placeholder="مثلاً: خراسانی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شماره موبایل گیرنده</label>
+            <input id="b-phone" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-sky-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeBijakModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">بستن</button>
+          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">چاپ فقط برگ ۱ (لیبل بار)</button>
+          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold">چاپ فقط برگ ۲ (تحویل باربری)</button>
+          <button type="button" onclick="printBijakA6('both')" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ A6</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Dispatch Modal -->
   <div id="dispatch-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
     <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
@@ -237,7 +340,6 @@
           </div>
         </div>
 
-        <!-- Form Fields with Datalist Autocomplete -->
         <datalist id="dl-customers"></datalist>
         <datalist id="dl-carriers"></datalist>
         <datalist id="dl-destinations"></datalist>
@@ -253,7 +355,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">مقصد / شهر</label>
-            <input id="f-destination" list="dl-destinations" type="text" placeholder="مثلاً: کاشان - باربری میهن تور" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+            <input id="f-destination" list="dl-destinations" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
           </div>
 
           <div class="md:col-span-2">
@@ -329,35 +431,50 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
-    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-black">⚙️ تنظیمات پیشرفته سیستم</h3>
+  <!-- Settings Modal (Includes Sender Management) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 card-bg bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
+        <h3 class="font-black">⚙️ تنظیمات سیستم و مدیریت فرستنده‌ها</h3>
         <button onclick="closeSettingsModal()" class="text-slate-500 text-xl">×</button>
       </div>
-      <div class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-bold mb-1">لینک وب‌اپ گوگل شیت (Apps Script URL)</label>
-          <input id="sheet-url-input" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none" />
+      <div class="p-6 space-y-5">
+
+        <!-- Senders Management -->
+        <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+          <div class="font-black text-sm text-sky-900">👤 لیست فرستنده‌ها (برای تولید بیجک A6)</div>
+          <div id="settings-sender-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-sky-200">
+            <input id="new-sender-name" type="text" placeholder="نام فرستنده (مثلاً: البرز پارس)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white" />
+            <input id="new-sender-phone" type="text" dir="ltr" placeholder="0912..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-left outline-none bg-white" />
+          </div>
+          <button type="button" onclick="addSender()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black transition">+ افزودن فرستنده جدید</button>
         </div>
-        <div>
-          <label class="block text-xs font-bold mb-1">کلید Gemini API Key</label>
-          <input id="api-key-input" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">لینک وب‌اپ گوگل شیت (Apps Script URL)</label>
+            <input id="sheet-url-input" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">کلید Gemini API Key</label>
+            <input id="api-key-input" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">مدل Vision هوش مصنوعی</label>
+            <select id="api-model-select" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-white">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (سریع و دقیق - پیشنهادی)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">قفل امنیتی پین‌کد (اختیاری - خالی بگذارید تا غیرفعال شود)</label>
+            <input id="pin-setting-input" type="text" inputmode="numeric" maxlength="6" placeholder="مثلاً: 1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold mb-1">مدل Vision هوش مصنوعی</label>
-          <select id="api-model-select" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-white">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (سریع و دقیق - پیشنهادی)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold mb-1">قفل امنیتی پین‌کد (اختیاری - خالی بگذارید تا غیرفعال شود)</label>
-          <input id="pin-setting-input" type="text" inputmode="numeric" maxlength="6" placeholder="مثلاً: 1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
           <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">بستن</button>
           <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">ذخیره تنظیمات</button>
         </div>
@@ -379,9 +496,14 @@
   <script>
     const STORAGE_KEY = 'dispatch_tracker_records_v2';
     const SETTINGS_KEY = 'dispatch_tracker_settings_v2';
+    const SENDERS_KEY = 'dispatch_tracker_senders_v1';
     const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwpKm_VVwZ_E5W2AMDAih5_Fgp0ZoCWeIr8ptkupdR3U7DWF4cLQ05aNmmDQirUn5CrSw/exec';
 
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [];
+    let senders = JSON.parse(localStorage.getItem(SENDERS_KEY) || 'null') || [
+      { id: 'snd-1', name: 'البرز پارس کابل', phone: '09120000000' }
+    ];
+    let selectedSenderId = senders[0]?.id || '';
     let currentFilter = 'all';
     let isCardView = window.innerWidth < 768;
 
@@ -402,6 +524,185 @@
       renderList();
       syncFromSheet();
     })();
+
+    function getTodayShamsi() {
+      try {
+        return new Intl.DateTimeFormat('fa-IR-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    // Senders CRUD
+    function saveSenders() {
+      localStorage.setItem(SENDERS_KEY, JSON.stringify(senders));
+    }
+
+    function renderSettingsSenders() {
+      const box = document.getElementById('settings-sender-list');
+      if (!senders.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-2">هنوز فرستنده‌ای ثبت نشده است.</div>`;
+        return;
+      }
+      box.innerHTML = senders.map(s => `
+        <div class="flex items-center justify-between bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <div class="font-bold text-slate-800">${s.name}</div>
+            <div class="font-mono text-slate-500" dir="ltr">${s.phone}</div>
+          </div>
+          <button type="button" onclick="deleteSender('${s.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold">حذف</button>
+        </div>`).join('');
+    }
+
+    function addSender() {
+      const name = document.getElementById('new-sender-name').value.trim();
+      const phone = document.getElementById('new-sender-phone').value.trim();
+      if (!name) { showToast('نام فرستنده را وارد کنید'); return; }
+      const newS = { id: 'snd-' + Date.now(), name, phone };
+      senders.push(newS);
+      saveSenders();
+      document.getElementById('new-sender-name').value = '';
+      document.getElementById('new-sender-phone').value = '';
+      selectedSenderId = newS.id;
+      renderSettingsSenders();
+      showToast('فرستنده جدید اضافه شد ✅');
+    }
+
+    function deleteSender(id) {
+      senders = senders.filter(x => x.id !== id);
+      saveSenders();
+      if (selectedSenderId === id) selectedSenderId = senders[0]?.id || '';
+      renderSettingsSenders();
+    }
+
+    // Bijak Generator Modal
+    function renderBijakSenderGrid() {
+      const grid = document.getElementById('bijak-sender-grid');
+      if (!senders.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-amber-700 bg-amber-50 border border-amber-200 p-3 rounded-xl">هیچ فرستنده‌ای ثبت نشده. از دکمه «مدیریت فرستنده در تنظیمات» یک فرستنده اضافه کنید.</div>`;
+        return;
+      }
+      grid.innerHTML = senders.map(s => {
+        const active = s.id === selectedSenderId;
+        return `
+          <button type="button" onclick="selectBijakSender('${s.id}')"
+            class="text-right p-3 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${active ? 'border-sky-600 bg-sky-50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+            <div>
+              <div class="text-sm font-black ${active ? 'text-sky-900' : 'text-slate-800'}">${s.name}</div>
+              <div class="text-xs font-mono ${active ? 'text-sky-700' : 'text-slate-500'}" dir="ltr">${s.phone || '-'}</div>
+            </div>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-400'}">${active ? '✓' : ''}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectBijakSender(id) {
+      selectedSenderId = id;
+      renderBijakSenderGrid();
+    }
+
+    function openBijakModal(recordId) {
+      if (!selectedSenderId && senders.length) selectedSenderId = senders[0].id;
+      renderBijakSenderGrid();
+      document.getElementById('b-date').value = getTodayShamsi();
+
+      if (recordId) {
+        const r = records.find(x => x.id === recordId);
+        if (r) {
+          document.getElementById('b-carrier').value = r.carrier || '';
+          document.getElementById('b-city').value = r.destination || '';
+          document.getElementById('b-receiver').value = r.customer || '';
+          document.getElementById('b-phone').value = r.customerPhone || '';
+          document.getElementById('b-items-desc').value = r.items || '';
+        }
+      } else {
+        document.getElementById('b-carrier').value = '';
+        document.getElementById('b-city').value = '';
+        document.getElementById('b-receiver').value = '';
+        document.getElementById('b-phone').value = '';
+        document.getElementById('b-items-desc').value = '';
+        document.getElementById('b-qty').value = '1';
+      }
+
+      document.getElementById('bijak-modal').classList.remove('hidden');
+      document.getElementById('bijak-modal').classList.add('flex');
+    }
+
+    function closeBijakModal() {
+      document.getElementById('bijak-modal').classList.add('hidden');
+      document.getElementById('bijak-modal').classList.remove('flex');
+    }
+
+    function printBijakA6(mode = 'both') {
+      const sender = senders.find(x => x.id === selectedSenderId) || { name: '-', phone: '' };
+      const carrier = document.getElementById('b-carrier').value.trim() || '................';
+      const date = document.getElementById('b-date').value.trim() || getTodayShamsi();
+      const qty = document.getElementById('b-qty').value || '1';
+      const unit = document.getElementById('b-unit').value || 'کلاف کابل';
+      const itemsDesc = document.getElementById('b-items-desc').value.trim();
+      const city = document.getElementById('b-city').value.trim() || '-';
+      const receiver = document.getElementById('b-receiver').value.trim() || '-';
+      const phone = document.getElementById('b-phone').value.trim() || '-';
+
+      const page1Label = `
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;border:3px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
+          <div style="border-bottom:2px solid #000;padding-bottom:8px;font-size:14px;font-weight:bold;">
+            مقصد / شهر
+          </div>
+          <div style="font-size:34px;font-weight:900;margin:10px 0;line-height:1.2;">${city}</div>
+          <div style="border-top:2px dashed #444;border-bottom:2px dashed #444;padding:18px 4px;margin:6px 0;">
+            <div style="font-size:13px;font-weight:bold;margin-bottom:6px;">گیرنده:</div>
+            <div style="font-size:30px;font-weight:900;line-height:1.2;">${receiver}</div>
+            ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:bold;margin-top:8px;" dir="ltr">${phone}</div>` : ''}
+          </div>
+          <div style="font-size:13px;font-weight:bold;">
+            ${qty} ${unit} ${itemsDesc ? `<div style="font-size:11px;margin-top:4px;font-weight:normal;">${itemsDesc}</div>` : ''}
+          </div>
+          <div style="font-size:11px;color:#333;border-top:1px solid #999;padding-top:6px;">
+            فرستنده: ${sender.name} ${sender.phone ? `(${sender.phone})` : ''}
+          </div>
+        </div>`;
+
+      const page2Receipt = `
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px;">
+              <strong style="font-size:16px;">باربری محترم: ${carrier}</strong>
+              <span style="font-family:monospace;font-size:12px;font-weight:bold;">${date}</span>
+            </div>
+
+            <div style="border:1.5px solid #000;border-radius:8px;padding:10px;margin-bottom:12px;background:#f8fafc;">
+              <div style="font-size:12px;font-weight:bold;margin-bottom:4px;">تعداد اجناس تحویل داده شده:</div>
+              <div style="font-size:17px;font-weight:900;">${qty} ${unit}</div>
+              ${itemsDesc ? `<div style="font-size:12px;margin-top:4px;">شرح: ${itemsDesc}</div>` : ''}
+            </div>
+
+            <div style="border-top:2px dashed #000;padding-top:10px;margin-bottom:12px;">
+              <div style="font-size:13px;font-weight:900;margin-bottom:4px;">فرستنده:</div>
+              <div style="font-size:15px;font-weight:bold;">${sender.name}</div>
+              <div style="font-size:13px;font-family:monospace;margin-top:2px;" dir="ltr">${sender.phone || '-'}</div>
+            </div>
+
+            <div style="border-top:2px dashed #000;padding-top:10px;">
+              <div style="font-size:13px;font-weight:900;margin-bottom:4px;">گیرنده:</div>
+              <div style="font-size:14px;margin-bottom:3px;"><strong>شهر:</strong> ${city}</div>
+              <div style="font-size:15px;margin-bottom:3px;"><strong>فامیلی:</strong> ${receiver}</div>
+              <div style="font-size:14px;"><strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;">${phone}</span></div>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid #888;padding-top:8px;font-size:11px;display:flex;justify-content:space-between;">
+            <span>امضاء تحویل دهنده</span>
+            <span>مهر / امضاء باربری</span>
+          </div>
+        </div>`;
+
+      const area = document.getElementById('print-label-area');
+      if (mode === 'label') area.innerHTML = page1Label;
+      else if (mode === 'receipt') area.innerHTML = page2Receipt;
+      else area.innerHTML = page1Label + page2Receipt;
+      window.print();
+    }
 
     function checkPin() {
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -456,8 +757,7 @@
     }
 
     function parseFreightNum(str) {
-      const clean = String(str || '').replace(/[^\d]/g, '');
-      return parseInt(clean || '0', 10);
+      return parseInt(String(str || '').replace(/[^\d]/g, '') || '0', 10);
     }
 
     function showToast(msg) {
@@ -491,22 +791,14 @@
         const rows = await res.json();
         if (Array.isArray(rows)) {
           records = rows.map(r => ({
-            id: String(r.ID || ''),
-            customer: String(r.Customer || ''),
-            customerPhone: String(r.CustomerPhone || ''),
-            destination: String(r.Destination || ''),
-            items: String(r.Items || ''),
-            invoice: String(r.Invoice || ''),
-            carrier: String(r.Carrier || ''),
-            carrierPhone: String(r.CarrierPhone || ''),
-            tracking: String(r.Tracking || ''),
-            date: String(r.Date || ''),
-            freight: String(r.Freight || ''),
-            status: String(r.Status || 'ready'),
-            notes: String(r.Notes || ''),
-            imageUrl: String(r.ImageUrl || ''),
-            imageData: '',
-            createdAt: String(r.CreatedAt || new Date().toISOString())
+            id: String(r.ID || ''), customer: String(r.Customer || ''),
+            customerPhone: String(r.CustomerPhone || ''), destination: String(r.Destination || ''),
+            items: String(r.Items || ''), invoice: String(r.Invoice || ''),
+            carrier: String(r.Carrier || ''), carrierPhone: String(r.CarrierPhone || ''),
+            tracking: String(r.Tracking || ''), date: String(r.Date || ''),
+            freight: String(r.Freight || ''), status: String(r.Status || 'ready'),
+            notes: String(r.Notes || ''), imageUrl: String(r.ImageUrl || ''),
+            imageData: '', createdAt: String(r.CreatedAt || new Date().toISOString())
           })).reverse();
           saveRecords();
           setSyncStatus('● متصل به شیت', 'text-emerald-400');
@@ -527,17 +819,13 @@
       setSyncStatus('● در حال ذخیره...', 'text-amber-400');
       try {
         const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ record })
         });
         const data = await res.json();
-        if (data.ok) {
-          setSyncStatus('● متصل به شیت', 'text-emerald-400');
-          return data;
-        }
-        throw new Error(data.error || 'خطای نامشخص');
-      } catch (err) {
+        if (data.ok) { setSyncStatus('● متصل به شیت', 'text-emerald-400'); return data; }
+        throw new Error(data.error || 'خطا');
+      } catch {
         setSyncStatus('● خطای ذخیره', 'text-red-400');
         showToast('ذخیره محلی انجام شد اما ارسال به شیت خطا داد');
         return null;
@@ -549,17 +837,13 @@
       if (!url) return;
       try {
         await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'delete', id })
         });
-      } catch (err) {}
+      } catch {}
     }
 
-    function ageHoursOf(rec) {
-      return Math.max(0, Math.floor((Date.now() - new Date(rec.createdAt).getTime()) / 36e5));
-    }
-
+    function ageHoursOf(rec) { return Math.max(0, Math.floor((Date.now() - new Date(rec.createdAt).getTime()) / 36e5)); }
     function isDelayed(rec) {
       if (rec.status === 'delivered') return false;
       const hrs = ageHoursOf(rec);
@@ -583,9 +867,7 @@
       const r = records.find(x => x.id === id);
       if (!r) return;
       r.status = order[(order.indexOf(r.status) + 1) % order.length];
-      saveRecords();
-      showToast('وضعیت مرسوله تغییر کرد');
-      await pushToSheet(r);
+      saveRecords(); showToast('وضعیت مرسوله تغییر کرد'); await pushToSheet(r);
     }
 
     function setFilter(f) {
@@ -607,16 +889,14 @@
       document.getElementById('stat-transit').textContent = records.filter(r => r.status === 'transit').length;
       document.getElementById('stat-delivered').textContent = records.filter(r => r.status === 'delivered').length;
       document.getElementById('stat-alert').textContent = records.filter(r => r.status === 'alert' || isDelayed(r)).length;
-      const totalFreight = records.reduce((sum, r) => sum + parseFreightNum(r.freight), 0);
-      document.getElementById('stat-freight').textContent = totalFreight.toLocaleString('en-US');
+      document.getElementById('stat-freight').textContent = records.reduce((s, r) => s + parseFreightNum(r.freight), 0).toLocaleString('en-US');
 
       let filtered = records.filter(r => {
         if (currentFilter === 'alert' && !(r.status === 'alert' || isDelayed(r))) return false;
         if (currentFilter === 'no_image' && (r.imageUrl || r.imageData)) return false;
         if (!['all', 'alert', 'no_image'].includes(currentFilter) && r.status !== currentFilter) return false;
         if (!q) return true;
-        return [r.customer, r.customerPhone, r.destination, r.items, r.carrier, r.carrierPhone, r.tracking, r.invoice, r.notes]
-          .join(' ').toLowerCase().includes(q);
+        return [r.customer, r.customerPhone, r.destination, r.items, r.carrier, r.carrierPhone, r.tracking, r.invoice, r.notes].join(' ').toLowerCase().includes(q);
       });
 
       if (sortMode === 'oldest') filtered.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -631,16 +911,12 @@
       const empty = document.getElementById('empty-state');
 
       if (!filtered.length) {
-        tableBox.classList.add('hidden');
-        cardBox.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
+        tableBox.classList.add('hidden'); cardBox.classList.add('hidden'); empty.classList.remove('hidden'); return;
       }
       empty.classList.add('hidden');
 
       if (isCardView) {
-        tableBox.classList.add('hidden');
-        cardBox.classList.remove('hidden');
+        tableBox.classList.add('hidden'); cardBox.classList.remove('hidden');
         cardBox.innerHTML = filtered.map(r => {
           const imgSrc = r.imageUrl || r.imageData;
           const delayed = isDelayed(r);
@@ -667,16 +943,15 @@
                 </div>
               </div>
               <div class="flex flex-wrap gap-1.5 pt-1">
-                <button onclick="sendWhatsAppDirect('${r.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">واتساپ مستقیم</button>
-                <button onclick="printLabel('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold" title="چاپ لیبل">🖨</button>
+                <button onclick="sendWhatsAppDirect('${r.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">واتساپ</button>
+                <button onclick="openBijakModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">بیجک A6</button>
                 <button onclick="editDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">ویرایش</button>
                 <button onclick="deleteDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">🗑</button>
               </div>
             </div>`;
         }).join('');
       } else {
-        cardBox.classList.add('hidden');
-        tableBox.classList.remove('hidden');
+        cardBox.classList.add('hidden'); tableBox.classList.remove('hidden');
         document.getElementById('dispatch-tbody').innerHTML = filtered.map(r => {
           const imgSrc = r.imageUrl || r.imageData;
           const delayedWarn = isDelayed(r) && r.status !== 'alert'
@@ -709,8 +984,8 @@
               </td>
               <td class="py-3 px-4">
                 <div class="flex items-center justify-center gap-1">
-                  <button onclick="sendWhatsAppDirect('${r.id}')" title="ارسال مستقیم واتساپ با لینک عکس بیجک" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">واتساپ</button>
-                  <button onclick="printLabel('${r.id}')" title="چاپ برچسب ارسال" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold">🖨</button>
+                  <button onclick="sendWhatsAppDirect('${r.id}')" title="واتساپ مستقیم با لینک بیجک" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">واتساپ</button>
+                  <button onclick="openBijakModal('${r.id}')" title="تولید بیجک ۲ برگی A6" class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">بیجک</button>
                   <button onclick="editDispatch('${r.id}')" title="ویرایش" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">ویرایش</button>
                   <button onclick="deleteDispatch('${r.id}')" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">🗑</button>
                 </div>
@@ -739,34 +1014,8 @@
       navigator.clipboard.writeText(lines).catch(() => {});
       let phone = (r.customerPhone || '').replace(/[^\d]/g, '');
       if (phone.startsWith('0')) phone = '98' + phone.slice(1);
-      if (phone.length >= 10) {
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines)}`, '_blank');
-      } else {
-        showToast('متن و لینک بیجک برای واتساپ کپی شد ✅');
-      }
-    }
-
-    function printLabel(id) {
-      const r = records.find(x => x.id === id);
-      if (!r) return;
-      const area = document.getElementById('print-label-area');
-      area.innerHTML = `
-        <div dir="rtl" style="font-family:Vazirmatn,sans-serif;border:3px solid #000;padding:24px;border-radius:12px;max-width:520px;margin:auto;">
-          <div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px;">
-            <strong style="font-size:20px;">برچسب ارسال بار</strong>
-            <span style="font-family:monospace;font-size:14px;">${r.date || ''}</span>
-          </div>
-          <div style="font-size:18px;margin-bottom:8px;"><strong>گیرنده:</strong> ${r.customer || '-'}</div>
-          <div style="font-size:16px;margin-bottom:8px;"><strong>شماره تماس:</strong> <span dir="ltr">${r.customerPhone || '-'}</span></div>
-          <div style="font-size:16px;margin-bottom:8px;"><strong>مقصد:</strong> ${r.destination || '-'}</div>
-          <div style="font-size:16px;margin-bottom:8px;border-top:1px dashed #666;padding-top:10px;"><strong>شرح کالا:</strong> ${r.items || '-'}</div>
-          <div style="font-size:15px;margin-bottom:6px;"><strong>باربری:</strong> ${r.carrier || '-'} (${r.carrierPhone || ''})</div>
-          <div style="font-size:15px;display:flex;justify-content:space-between;margin-top:14px;border-top:2px solid #000;padding-top:10px;">
-            <span><strong>فاکتور:</strong> ${r.invoice || '-'}</span>
-            <span><strong>بیجک:</strong> ${r.tracking || '-'}</span>
-          </div>
-        </div>`;
-      window.print();
+      if (phone.length >= 10) window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines)}`, '_blank');
+      else showToast('متن و لینک بیجک برای واتساپ کپی شد ✅');
     }
 
     function openReportModal() {
@@ -774,8 +1023,7 @@
       records.forEach(r => {
         const name = (r.carrier || 'نامشخص').trim();
         if (!stats[name]) stats[name] = { count: 0, freight: 0, transit: 0 };
-        stats[name].count++;
-        stats[name].freight += parseFreightNum(r.freight);
+        stats[name].count++; stats[name].freight += parseFreightNum(r.freight);
         if (r.status === 'transit') stats[name].transit++;
       });
       const rows = Object.entries(stats).sort((a, b) => b[1].count - a[1].count);
@@ -795,14 +1043,10 @@
       document.getElementById('modal-title').textContent = 'ثبت خروج بار جدید';
       document.getElementById('image-tools').classList.add('hidden');
       document.getElementById('ai-warnings').classList.add('hidden');
-      originalImgObj = null;
-      currentRotation = 0;
-      isEnhanced = false;
-      currentProcessedBase64 = '';
+      originalImgObj = null; currentRotation = 0; isEnhanced = false; currentProcessedBase64 = '';
       document.getElementById('dispatch-modal').classList.remove('hidden');
       document.getElementById('dispatch-modal').classList.add('flex');
     }
-
     function closeDispatchModal() {
       document.getElementById('dispatch-modal').classList.add('hidden');
       document.getElementById('dispatch-modal').classList.remove('flex');
@@ -828,8 +1072,7 @@
       document.getElementById('f-notes').value = r.notes || '';
       const src = r.imageData || r.imageUrl;
       if (src) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
+        const img = new Image(); img.crossOrigin = 'anonymous';
         img.onload = () => { originalImgObj = img; currentRotation = 0; isEnhanced = false; drawCanvas(); document.getElementById('image-tools').classList.remove('hidden'); };
         img.src = src;
       }
@@ -838,17 +1081,13 @@
     async function deleteDispatch(id) {
       if (!confirm('آیا از حذف کامل این مرسوله از شیت و سیستم مطمئن هستید؟')) return;
       records = records.filter(x => x.id !== id);
-      saveRecords();
-      showToast('مرسوله حذف شد');
-      await deleteFromSheet(id);
+      saveRecords(); showToast('مرسوله حذف شد'); await deleteFromSheet(id);
     }
 
     async function saveDispatch(e) {
       e.preventDefault();
       const saveBtn = document.getElementById('btn-save-submit');
-      saveBtn.disabled = true;
-      saveBtn.textContent = '⏳ در حال ذخیره در شیت و درایو...';
-
+      saveBtn.disabled = true; saveBtn.textContent = '⏳ در حال ذخیره...';
       const editId = document.getElementById('edit-id').value;
       const existing = editId ? records.find(x => x.id === editId) : null;
       const fType = document.getElementById('f-freight-type').value;
@@ -867,49 +1106,33 @@
         tracking: document.getElementById('f-tracking').value.trim(),
         date: document.getElementById('f-date').value.trim(),
         freight: document.getElementById('f-freight').value.trim(),
-        status: document.getElementById('f-status').value,
-        notes,
-        imageUrl: existing?.imageUrl || '',
-        imageData: currentProcessedBase64 || '',
+        status: document.getElementById('f-status').value, notes,
+        imageUrl: existing?.imageUrl || '', imageData: currentProcessedBase64 || '',
         createdAt: existing?.createdAt || new Date().toISOString()
       };
 
       const res = await pushToSheet(payload);
       if (res && res.imageUrl) { payload.imageUrl = res.imageUrl; payload.imageData = ''; }
-
-      if (editId) {
-        records = records.map(x => x.id === editId ? payload : x);
-        showToast('تغییرات در گوگل شیت ذخیره شد ✅');
-      } else {
-        records.unshift(payload);
-        showToast('مرسوله جدید ثبت شد ✅');
-      }
-      saveRecords();
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'ذخیره و ارسال به شیت';
-      closeDispatchModal();
+      if (editId) { records = records.map(x => x.id === editId ? payload : x); showToast('تغییرات ذخیره شد ✅'); }
+      else { records.unshift(payload); showToast('مرسوله جدید ثبت شد ✅'); }
+      saveRecords(); saveBtn.disabled = false; saveBtn.textContent = 'ذخیره و ارسال به شیت'; closeDispatchModal();
     }
 
     // Image & Canvas
     function handleImageUpload(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const file = e.target.files?.[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          originalImgObj = img;
-          currentRotation = 0;
-          isEnhanced = false;
+          originalImgObj = img; currentRotation = 0; isEnhanced = false;
           document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
-          drawCanvas();
-          document.getElementById('image-tools').classList.remove('hidden');
+          drawCanvas(); document.getElementById('image-tools').classList.remove('hidden');
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
-
     function rotateImage(deg) { currentRotation = (currentRotation + deg) % 360; drawCanvas(); }
     function toggleEnhance() {
       isEnhanced = !isEnhanced;
@@ -922,25 +1145,18 @@
       document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
       drawCanvas();
     }
-
     function drawCanvas() {
       if (!originalImgObj) return;
       const canvas = document.getElementById('preview-canvas');
       const ctx = canvas.getContext('2d');
       const maxDim = 1400;
       let w = originalImgObj.width, h = originalImgObj.height;
-      if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio); h = Math.round(h * ratio);
-      }
+      if (w > maxDim || h > maxDim) { const ratio = Math.min(maxDim / w, maxDim / h); w = Math.round(w * ratio); h = Math.round(h * ratio); }
       canvas.width = (currentRotation === 90 || currentRotation === 270) ? h : w;
       canvas.height = (currentRotation === 90 || currentRotation === 270) ? w : h;
-      ctx.save();
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((currentRotation * Math.PI) / 180);
+      ctx.save(); ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate((currentRotation * Math.PI) / 180);
       ctx.filter = isEnhanced ? 'grayscale(100%) contrast(165%) brightness(108%)' : 'none';
-      ctx.drawImage(originalImgObj, -w / 2, -h / 2, w, h);
-      ctx.restore();
+      ctx.drawImage(originalImgObj, -w / 2, -h / 2, w, h); ctx.restore();
       currentProcessedBase64 = canvas.toDataURL('image/jpeg', 0.85);
     }
 
@@ -955,27 +1171,23 @@
       const btn = document.getElementById('btn-ai-extract');
       const statusText = document.getElementById('ai-status-text');
       const warnBox = document.getElementById('ai-warnings');
-      btn.disabled = true;
-      btn.innerHTML = '<span>⏳</span> در حال اسکن...';
-      statusText.textContent = 'در حال ارسال تصویر به هوش مصنوعی...';
-      warnBox.classList.add('hidden');
+      btn.disabled = true; btn.innerHTML = '<span>⏳</span> در حال اسکن...';
+      statusText.textContent = 'در حال ارسال تصویر به هوش مصنوعی...'; warnBox.classList.add('hidden');
 
       const prompt = `این تصویر یک بیجک / قرارداد حمل باربری ایرانی است. تمام ارقام فارسی را به انگلیسی تبدیل کن و فیلدها را با دقت استخراج کن. اگر رقمی ناخوانا است در warnings بنویس.`;
       const schema = {
         type: 'OBJECT',
         properties: {
-          carrier_name: { type: 'STRING' }, carrier_phones: { type: 'STRING' },
-          tracking_number: { type: 'STRING' }, date: { type: 'STRING' }, time: { type: 'STRING' },
-          sender_name: { type: 'STRING' }, receiver_name: { type: 'STRING' }, receiver_phone: { type: 'STRING' },
-          destination: { type: 'STRING' }, items_description: { type: 'STRING' },
-          total_freight_rial: { type: 'STRING' }, warnings: { type: 'STRING' }, extra_details: { type: 'STRING' }
+          carrier_name: { type: 'STRING' }, carrier_phones: { type: 'STRING' }, tracking_number: { type: 'STRING' },
+          date: { type: 'STRING' }, time: { type: 'STRING' }, sender_name: { type: 'STRING' },
+          receiver_name: { type: 'STRING' }, receiver_phone: { type: 'STRING' }, destination: { type: 'STRING' },
+          items_description: { type: 'STRING' }, total_freight_rial: { type: 'STRING' }, warnings: { type: 'STRING' }, extra_details: { type: 'STRING' }
         }
       };
 
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: currentProcessedBase64.split(',')[1] } }] }],
             generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema }
@@ -1000,17 +1212,12 @@
         if (parsed.time) np.push(`ساعت: ${parsed.time}`);
         if (parsed.extra_details) np.push(parsed.extra_details);
         if (np.length) document.getElementById('f-notes').value = np.join(' | ');
-        if (parsed.warnings && parsed.warnings.trim()) {
-          warnBox.textContent = `⚠ هشدار: ${parsed.warnings}`;
-          warnBox.classList.remove('hidden');
-        }
-        statusText.textContent = '✅ استخراج با موفقیت انجام شد.';
-        showToast('اطلاعات بیجک استخراج شد ✨');
+        if (parsed.warnings && parsed.warnings.trim()) { warnBox.textContent = `⚠ هشدار: ${parsed.warnings}`; warnBox.classList.remove('hidden'); }
+        statusText.textContent = '✅ استخراج با موفقیت انجام شد.'; showToast('اطلاعات بیجک استخراج شد ✨');
       } catch (err) {
         statusText.textContent = `❌ خطا: ${err.message}`;
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>✨</span> استخراج فوق‌دقیق با AI';
+        btn.disabled = false; btn.innerHTML = '<span>✨</span> استخراج فوق‌دقیق با AI';
       }
     }
 
@@ -1021,6 +1228,7 @@
       document.getElementById('api-key-input').value = s.apiKey || '';
       document.getElementById('api-model-select').value = s.model || 'gemini-3.5-flash-lite';
       document.getElementById('pin-setting-input').value = s.pin || '';
+      renderSettingsSenders();
       document.getElementById('settings-modal').classList.remove('hidden');
       document.getElementById('settings-modal').classList.add('flex');
     }
@@ -1035,8 +1243,7 @@
         model: document.getElementById('api-model-select').value,
         pin: document.getElementById('pin-setting-input').value.trim()
       }));
-      closeSettingsModal();
-      showToast('تنظیمات ذخیره شد ✅');
+      closeSettingsModal(); showToast('تنظیمات ذخیره شد ✅');
     }
 
     // Export CSV & JSON Backup
@@ -1046,28 +1253,19 @@
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `dispatches-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
+      a.download = `dispatches-${new Date().toISOString().slice(0,10)}.csv`; a.click();
     }
-
     function exportBackup() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
-      a.download = `dispatch-backup-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
+      a.download = `dispatch-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
     }
-
     function importBackup(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const file = e.target.files?.[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
-        try {
-          const data = JSON.parse(ev.target.result);
-          if (!Array.isArray(data)) throw new Error();
-          records = data; saveRecords();
-          showToast('بکاپ بازیابی شد ✅');
-        } catch { showToast('خطا در فایل بکاپ'); }
+        try { const data = JSON.parse(ev.target.result); if (!Array.isArray(data)) throw new Error(); records = data; saveRecords(); showToast('بکاپ بازیابی شد ✅'); }
+        catch { showToast('خطا در فایل بکاپ'); }
       };
       reader.readAsText(file);
     }
