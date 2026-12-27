@@ -204,13 +204,13 @@
 
   </main>
 
-  <!-- Bijak Generator Modal (A6 Dual-Page) -->
+  <!-- Bijak Generator Modal (A6 Dual-Page - Monochrome Pro) -->
   <div id="bijak-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
-    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] overflow-y-auto">
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
-          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک ۲ برگی (مخصوص کاغذ A6)</h2>
-          <p class="text-[11px] text-slate-500">برگ ۱: لیبل روی کابل/کارتن | برگ ۲: حواله تحویل به باربری</p>
+          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک ۲ برگی A6 (سیاه‌سفید حرفه‌ای)</h2>
+          <p class="text-[11px] text-slate-500">پشتیبانی از چند قلم بار همزمان (مثلاً ۱ گونی + ۱ قرقره کابل) + پیش‌نمایش زنده</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
@@ -219,61 +219,59 @@
         <!-- Professional Sender Selector Cards -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <label class="text-sm font-black text-slate-800">۱. انتخاب فرستنده (روی کارت کلیک کنید)</label>
-            <button type="button" onclick="closeBijakModal();openSettingsModal();" class="text-xs font-bold text-sky-600 hover:underline">+ مدیریت / افزودن فرستنده در تنظیمات</button>
+            <label class="text-sm font-black text-slate-800">۱. انتخاب فرستنده</label>
+            <button type="button" onclick="closeBijakModal();openSettingsModal();" class="text-xs font-bold text-slate-600 hover:underline">+ مدیریت فرستنده‌ها در تنظیمات</button>
           </div>
           <div id="bijak-sender-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
         </div>
 
         <!-- Bijak Form Fields -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-200 pt-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-200 pt-5">
           <div>
             <label class="block text-xs font-bold mb-1">نام باربری محترم</label>
-            <input id="b-carrier" list="dl-carriers" type="text" placeholder="مثلاً: میهن تور / وطن" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+            <input id="b-carrier" list="dl-carriers" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: میهن تور / وطن" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">تاریخ روز</label>
-            <input id="b-date" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-sky-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">تعداد و نوع بسته</label>
-            <div class="flex gap-1.5">
-              <input id="b-qty" type="number" min="1" value="1" class="w-16 px-2 py-2 rounded-xl border border-slate-300 text-sm font-mono text-center outline-none" />
-              <select id="b-unit" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
-                <option value="کلاف کابل">کلاف کابل</option>
-                <option value="قرقره کابل">قرقره کابل</option>
-                <option value="گونی">گونی</option>
-                <option value="کارتن">کارتن</option>
-                <option value="بسته">بسته</option>
-                <option value="توپ">توپ</option>
-              </select>
-            </div>
+            <input id="b-date" oninput="renderBijakPreview()" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-slate-800 outline-none" />
           </div>
 
-          <div class="md:col-span-3">
-            <label class="block text-xs font-bold mb-1">شرح دقیق اجناس تحویل داده شده (اختیاری - مثلاً سایز کابل)</label>
-            <input id="b-items-desc" type="text" placeholder="مثلاً: کابل 2*16 مشکی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          <!-- Multi-item Cargo List -->
+          <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-black text-slate-800">۲. لیست اجناس تحویل داده شده (چندتایی)</label>
+              <button type="button" onclick="addBijakItemRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ افزودن بار دیگر</button>
+            </div>
+            <div id="bijak-items-list" class="space-y-2"></div>
           </div>
 
           <div>
             <label class="block text-xs font-bold mb-1">شهر / مقصد گیرنده *</label>
-            <input id="b-city" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+            <input id="b-city" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">نام خانوادگی / نام گیرنده *</label>
-            <input id="b-receiver" list="dl-customers" type="text" placeholder="مثلاً: خراسانی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-sky-500 outline-none" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">فامیلی / نام گیرنده *</label>
+              <input id="b-receiver" list="dl-customers" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: خراسانی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">موبایل گیرنده</label>
+              <input id="b-phone" oninput="renderBijakPreview()" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-slate-800 outline-none" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">شماره موبایل گیرنده</label>
-            <input id="b-phone" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-sky-500 outline-none" />
-          </div>
+        </div>
+
+        <!-- Live Monochrome Preview -->
+        <div class="border-t border-slate-200 pt-5 space-y-3">
+          <div class="text-xs font-black text-slate-600">پیش‌نمایش چاپ A6 (سیاه‌سفید):</div>
+          <div id="bijak-live-preview" class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-200/70 p-4 rounded-2xl"></div>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="closeBijakModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">بستن</button>
-          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">چاپ فقط برگ ۱ (لیبل بار)</button>
-          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold">چاپ فقط برگ ۲ (تحویل باربری)</button>
-          <button type="button" onclick="printBijakA6('both')" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ A6</button>
+          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل)</button>
+          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (باربری)</button>
+          <button type="button" onclick="printBijakA6('both')" class="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ A6</button>
         </div>
       </div>
     </div>
@@ -575,23 +573,61 @@
       renderSettingsSenders();
     }
 
-    // Bijak Generator Modal
+    // Bijak Generator Modal (Multi-item + Monochrome Pro Design)
+    let bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: '' }];
+
+    function renderBijakItemsList() {
+      const container = document.getElementById('bijak-items-list');
+      if (!container) return;
+      container.innerHTML = bijakItems.map((it, idx) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
+          <input type="number" min="1" value="${it.qty}" oninput="updateBijakItem(${idx}, 'qty', this.value)"
+            class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-center outline-none" />
+          <select onchange="updateBijakItem(${idx}, 'unit', this.value)"
+            class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+            ${['کلاف کابل','قرقره کابل','گونی','کارتن','بسته','توپ','حلقه'].map(u => `<option value="${u}" ${it.unit===u?'selected':''}>${u}</option>`).join('')}
+          </select>
+          <input type="text" value="${(it.desc || '').replace(/"/g, '&quot;')}" oninput="updateBijakItem(${idx}, 'desc', this.value)"
+            placeholder="توضیح (مثلاً: کابل 2*16 مشکی - اختیاری)"
+            class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" />
+          <button type="button" onclick="removeBijakItemRow(${idx})" title="حذف این ردیف"
+            class="w-7 h-7 rounded-lg ${bijakItems.length > 1 ? 'bg-slate-100 hover:bg-red-100 text-slate-600 hover:text-red-600' : 'opacity-30 cursor-not-allowed'} text-sm font-bold flex items-center justify-center">×</button>
+        </div>`).join('');
+      renderBijakPreview();
+    }
+
+    function addBijakItemRow() {
+      bijakItems.push({ qty: 1, unit: 'گونی', desc: '' });
+      renderBijakItemsList();
+    }
+
+    function updateBijakItem(idx, field, val) {
+      bijakItems[idx][field] = field === 'qty' ? Math.max(1, parseInt(val || '1', 10)) : val;
+      renderBijakPreview();
+    }
+
+    function removeBijakItemRow(idx) {
+      if (bijakItems.length <= 1) return;
+      bijakItems.splice(idx, 1);
+      renderBijakItemsList();
+    }
+
     function renderBijakSenderGrid() {
       const grid = document.getElementById('bijak-sender-grid');
       if (!senders.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs text-amber-700 bg-amber-50 border border-amber-200 p-3 rounded-xl">هیچ فرستنده‌ای ثبت نشده. از دکمه «مدیریت فرستنده در تنظیمات» یک فرستنده اضافه کنید.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-700 bg-slate-100 border border-slate-300 p-3 rounded-xl">هیچ فرستنده‌ای ثبت نشده. از دکمه «مدیریت فرستنده‌ها در تنظیمات» یک فرستنده اضافه کنید.</div>`;
         return;
       }
       grid.innerHTML = senders.map(s => {
         const active = s.id === selectedSenderId;
         return `
           <button type="button" onclick="selectBijakSender('${s.id}')"
-            class="text-right p-3 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${active ? 'border-sky-600 bg-sky-50 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+            class="text-right p-3 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${active ? 'border-slate-900 bg-slate-100 shadow-sm' : 'border-slate-200 hover:border-slate-400 bg-white'}">
             <div>
-              <div class="text-sm font-black ${active ? 'text-sky-900' : 'text-slate-800'}">${s.name}</div>
-              <div class="text-xs font-mono ${active ? 'text-sky-700' : 'text-slate-500'}" dir="ltr">${s.phone || '-'}</div>
+              <div class="text-sm font-black text-slate-900">${s.name}</div>
+              <div class="text-xs font-mono text-slate-500" dir="ltr">${s.phone || '-'}</div>
             </div>
-            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-400'}">${active ? '✓' : ''}</span>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}">${active ? '✓' : ''}</span>
           </button>`;
       }).join('');
     }
@@ -599,6 +635,7 @@
     function selectBijakSender(id) {
       selectedSenderId = id;
       renderBijakSenderGrid();
+      renderBijakPreview();
     }
 
     function openBijakModal(recordId) {
@@ -613,17 +650,17 @@
           document.getElementById('b-city').value = r.destination || '';
           document.getElementById('b-receiver').value = r.customer || '';
           document.getElementById('b-phone').value = r.customerPhone || '';
-          document.getElementById('b-items-desc').value = r.items || '';
+          bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: r.items || '' }];
         }
       } else {
         document.getElementById('b-carrier').value = '';
         document.getElementById('b-city').value = '';
         document.getElementById('b-receiver').value = '';
         document.getElementById('b-phone').value = '';
-        document.getElementById('b-items-desc').value = '';
-        document.getElementById('b-qty').value = '1';
+        bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: '' }];
       }
 
+      renderBijakItemsList();
       document.getElementById('bijak-modal').classList.remove('hidden');
       document.getElementById('bijak-modal').classList.add('flex');
     }
@@ -633,70 +670,110 @@
       document.getElementById('bijak-modal').classList.remove('flex');
     }
 
-    function printBijakA6(mode = 'both') {
+    function buildBijakPagesHTML() {
       const sender = senders.find(x => x.id === selectedSenderId) || { name: '-', phone: '' };
       const carrier = document.getElementById('b-carrier').value.trim() || '................';
       const date = document.getElementById('b-date').value.trim() || getTodayShamsi();
-      const qty = document.getElementById('b-qty').value || '1';
-      const unit = document.getElementById('b-unit').value || 'کلاف کابل';
-      const itemsDesc = document.getElementById('b-items-desc').value.trim();
       const city = document.getElementById('b-city').value.trim() || '-';
       const receiver = document.getElementById('b-receiver').value.trim() || '-';
       const phone = document.getElementById('b-phone').value.trim() || '-';
+      const totalQty = bijakItems.reduce((s, it) => s + (parseInt(it.qty, 10) || 1), 0);
+
+      const itemsSummaryText = bijakItems.map(it => `${it.qty} ${it.unit}${it.desc ? ` (${it.desc})` : ''}`).join(' + ');
+      const itemsRowsHTML = bijakItems.map((it, i) => `
+        <tr style="border-bottom:1px solid #cbd5e1;">
+          <td style="padding:4px 2px;font-weight:900;width:28px;text-align:center;">${i + 1}</td>
+          <td style="padding:4px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
+          <td style="padding:4px 4px;font-size:11px;color:#1e293b;">${it.desc || '—'}</td>
+        </tr>`).join('');
 
       const page1Label = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;border:3px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">
-          <div style="border-bottom:2px solid #000;padding-bottom:8px;font-size:14px;font-weight:bold;">
-            مقصد / شهر
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+          <div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+            <span>مقصد / شهر</span>
+            <span style="font-family:monospace;">${date}</span>
           </div>
-          <div style="font-size:34px;font-weight:900;margin:10px 0;line-height:1.2;">${city}</div>
-          <div style="border-top:2px dashed #444;border-bottom:2px dashed #444;padding:18px 4px;margin:6px 0;">
-            <div style="font-size:13px;font-weight:bold;margin-bottom:6px;">گیرنده:</div>
-            <div style="font-size:30px;font-weight:900;line-height:1.2;">${receiver}</div>
-            ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:bold;margin-top:8px;" dir="ltr">${phone}</div>` : ''}
+
+          <div style="padding:12px 4px;">
+            <div style="font-size:36px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
           </div>
-          <div style="font-size:13px;font-weight:bold;">
-            ${qty} ${unit} ${itemsDesc ? `<div style="font-size:11px;margin-top:4px;font-weight:normal;">${itemsDesc}</div>` : ''}
+
+          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:16px 6px;margin:4px 0;border-radius:6px;">
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">گیرنده محترم:</div>
+            <div style="font-size:30px;font-weight:900;line-height:1.15;">${receiver}</div>
+            ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:900;margin-top:8px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
           </div>
-          <div style="font-size:11px;color:#333;border-top:1px solid #999;padding-top:6px;">
-            فرستنده: ${sender.name} ${sender.phone ? `(${sender.phone})` : ''}
+
+          <div style="padding:8px 4px;font-size:12px;">
+            <div style="font-weight:900;margin-bottom:2px;">تعداد کل: ${totalQty} بسته</div>
+            <div style="font-size:11px;color:#334155;line-height:1.4;">${itemsSummaryText}</div>
+          </div>
+
+          <div style="font-size:10px;color:#334155;border-top:1px dashed #64748b;padding-top:6px;display:flex;justify-content:space-between;">
+            <span><strong>فرستنده:</strong> ${sender.name}</span>
+            <span dir="ltr" style="font-family:monospace;">${sender.phone || ''}</span>
           </div>
         </div>`;
 
       const page2Receipt = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
           <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px;">
-              <strong style="font-size:16px;">باربری محترم: ${carrier}</strong>
-              <span style="font-family:monospace;font-size:12px;font-weight:bold;">${date}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #000;padding-bottom:8px;margin-bottom:10px;">
+              <div>
+                <div style="font-size:10px;color:#475569;font-weight:700;">حواله تحویل به باربری</div>
+                <strong style="font-size:16px;">باربری محترم: ${carrier}</strong>
+              </div>
+              <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:3px 7px;border-radius:5px;border:1px solid #cbd5e1;">${date}</div>
             </div>
 
-            <div style="border:1.5px solid #000;border-radius:8px;padding:10px;margin-bottom:12px;background:#f8fafc;">
-              <div style="font-size:12px;font-weight:bold;margin-bottom:4px;">تعداد اجناس تحویل داده شده:</div>
-              <div style="font-size:17px;font-weight:900;">${qty} ${unit}</div>
-              ${itemsDesc ? `<div style="font-size:12px;margin-top:4px;">شرح: ${itemsDesc}</div>` : ''}
+            <div style="border:1.5px solid #000;border-radius:8px;overflow:hidden;margin-bottom:10px;">
+              <div style="background:#f1f5f9;border-bottom:1.5px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
+                <span>اقلام تحویل داده شده</span>
+                <span>جمع کل: ${totalQty} عدد</span>
+              </div>
+              <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;">
+                <tbody>${itemsRowsHTML}</tbody>
+              </table>
             </div>
 
-            <div style="border-top:2px dashed #000;padding-top:10px;margin-bottom:12px;">
-              <div style="font-size:13px;font-weight:900;margin-bottom:4px;">فرستنده:</div>
-              <div style="font-size:15px;font-weight:bold;">${sender.name}</div>
-              <div style="font-size:13px;font-family:monospace;margin-top:2px;" dir="ltr">${sender.phone || '-'}</div>
+            <div style="border:1.5px dashed #475569;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#fcfcfc;">
+              <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">فرستنده:</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:14px;font-weight:900;">${sender.name}</span>
+                <span style="font-size:12px;font-family:monospace;font-weight:700;" dir="ltr">${sender.phone || '-'}</span>
+              </div>
             </div>
 
-            <div style="border-top:2px dashed #000;padding-top:10px;">
-              <div style="font-size:13px;font-weight:900;margin-bottom:4px;">گیرنده:</div>
-              <div style="font-size:14px;margin-bottom:3px;"><strong>شهر:</strong> ${city}</div>
-              <div style="font-size:15px;margin-bottom:3px;"><strong>فامیلی:</strong> ${receiver}</div>
-              <div style="font-size:14px;"><strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;">${phone}</span></div>
+            <div style="border:1.5px solid #000;border-radius:8px;padding:8px 10px;background:#f8fafc;">
+              <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:3px;">گیرنده:</div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;">
+                <span><strong>شهر:</strong> ${city}</span>
+                <span><strong>فامیلی:</strong> ${receiver}</span>
+              </div>
+              <div style="font-size:13px;border-top:1px dashed #cbd5e1;padding-top:3px;margin-top:3px;">
+                <strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;font-weight:900;">${phone}</span>
+              </div>
             </div>
           </div>
 
-          <div style="border-top:1px solid #888;padding-top:8px;font-size:11px;display:flex;justify-content:space-between;">
-            <span>امضاء تحویل دهنده</span>
+          <div style="border-top:1.5px solid #000;padding-top:8px;margin-top:8px;font-size:10px;font-weight:700;display:flex;justify-content:space-between;">
+            <span>امضاء تحویل‌دهنده</span>
             <span>مهر / امضاء باربری</span>
           </div>
         </div>`;
 
+      return { page1Label, page2Receipt };
+    }
+
+    function renderBijakPreview() {
+      const box = document.getElementById('bijak-live-preview');
+      if (!box) return;
+      const { page1Label, page2Receipt } = buildBijakPagesHTML();
+      box.innerHTML = page1Label + page2Receipt;
+    }
+
+    function printBijakA6(mode = 'both') {
+      const { page1Label, page2Receipt } = buildBijakPagesHTML();
       const area = document.getElementById('print-label-area');
       if (mode === 'label') area.innerHTML = page1Label;
       else if (mode === 'receipt') area.innerHTML = page2Receipt;
