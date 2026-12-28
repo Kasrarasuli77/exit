@@ -20,12 +20,12 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* Fixed Print Styling - No Overflow on Hagaki / A6 / Any Paper Size */
+    /* Full-Page Responsive Print - Zero Blank Pages */
     @media print {
-      @page { margin: 5mm; }
+      @page { margin: 4mm; }
       html, body {
         width: 100% !important;
-        height: auto !important;
+        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
@@ -37,6 +37,7 @@
       #print-label-area {
         display: block !important;
         width: 100% !important;
+        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
@@ -44,20 +45,21 @@
       }
       .a6-page {
         width: 100% !important;
-        max-width: 100% !important;
-        height: auto !important;
+        height: 98vh !important;
+        max-height: 98vh !important;
         margin: 0 !important;
-        padding: 10px !important;
+        padding: 14px !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
-        page-break-after: always !important;
-        break-after: page !important;
       }
-      .a6-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
+      .a6-page + .a6-page {
+        page-break-before: always !important;
+        break-before: page !important;
       }
     }
   </style>
@@ -221,7 +223,7 @@
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
           <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">فیت با هر سایز کاغذ دستی بدون سرریز + پشتیبانی از چند قلم بار همزمان</p>
+          <p class="text-[11px] text-slate-500">تمام‌صفحه در چاپ بدون صفحه خالی اضافه + پشتیبانی از چند قلم بار همزمان</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
