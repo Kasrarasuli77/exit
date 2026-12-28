@@ -20,33 +20,42 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* A6 Print Styling */
+    /* A6 Print Styling - Strictly 1 Page per Print (No Extra Blank Pages) */
     @media print {
-      @page { size: 105mm 148mm; margin: 4mm; }
-      body * { visibility: hidden; }
-      #print-label-area, #print-label-area * { visibility: visible; }
+      @page { size: 105mm 148mm; margin: 0; }
+      html, body {
+        width: 105mm !important;
+        height: 148mm !important;
+        max-height: 148mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+      body > *:not(#print-label-area) {
+        display: none !important;
+      }
       #print-label-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
         display: block !important;
-        background: white !important;
-        color: black !important;
+        position: static !important;
+        width: 105mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
       }
       .a6-page {
-        width: 97mm;
-        height: 138mm;
-        box-sizing: border-box;
-        page-break-after: always;
-        break-after: page;
-        background: white;
-        color: black;
-        padding: 4mm;
-      }
-      .a6-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        width: 97mm !important;
+        height: 138mm !important;
+        max-height: 138mm !important;
+        margin: 4mm auto !important;
+        box-sizing: border-box !important;
+        padding: 4mm !important;
+        overflow: hidden !important;
+        background: #fff !important;
+        color: #000 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
   </style>
@@ -210,7 +219,7 @@
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
           <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک ۲ برگی A6 (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">پشتیبانی از چند قلم بار همزمان (مثلاً ۱ گونی + ۱ قرقره کابل) + پیش‌نمایش زنده</p>
+          <p class="text-[11px] text-slate-500">پشتیبانی از چند قلم بار همزمان (مثلاً ۱ گونی + ۱ قرقره کابل) + چاپ تک‌صفحه‌ای دقیق</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
@@ -269,8 +278,8 @@
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="closeBijakModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">بستن</button>
-          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل)</button>
-          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (باربری)</button>
+          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل روی بار)</button>
+          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (تحویل باربری)</button>
           <button type="button" onclick="printBijakA6('both')" class="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ A6</button>
         </div>
       </div>
@@ -694,17 +703,17 @@
             <span style="font-family:monospace;">${date}</span>
           </div>
 
-          <div style="padding:12px 4px;">
+          <div style="padding:10px 4px;">
             <div style="font-size:36px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
           </div>
 
           <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:16px 6px;margin:4px 0;border-radius:6px;">
-            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">گیرنده محترم:</div>
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">گیرنده:</div>
             <div style="font-size:30px;font-weight:900;line-height:1.15;">${receiver}</div>
             ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:900;margin-top:8px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
           </div>
 
-          <div style="padding:8px 4px;font-size:12px;">
+          <div style="padding:6px 4px;font-size:12px;">
             <div style="font-weight:900;margin-bottom:2px;">تعداد کل: ${totalQty} بسته</div>
             <div style="font-size:11px;color:#334155;line-height:1.4;">${itemsSummaryText}</div>
           </div>
@@ -1357,186 +1366,5 @@
       document.getElementById('lightbox-modal').classList.remove('flex');
     }
   </script>
-<style>
-@media screen{
-:root{--bg:#e9eef0;--card:#fff;--ink:#0c2630;--mute:#5d747c;--line:#d5dfe2;--petrol:#0b3440;--copper:#c2662d;--copper2:#e8955a}
-body.dark-mode{--bg:#07181e;--card:#0f262e;--ink:#e6f0f2;--mute:#8fa8b0;--line:#1f404a}
-body{background:var(--bg)!important;color:var(--ink)!important}
-header{background:var(--petrol)!important;box-shadow:0 10px 30px -18px #000}
-header::after{content:"";display:block;height:5px;background:repeating-linear-gradient(115deg,var(--copper) 0 9px,var(--copper2) 9px 14px,#8f461c 14px 18px)}
-header>div{padding-block:14px}
-header h1{font-size:1.2rem;line-height:1.7}
-header button{border-radius:12px!important;min-height:38px;white-space:nowrap}
-header .bg-slate-800,header .bg-sky-600,header .bg-indigo-700,header .bg-emerald-700{background:#ffffff12!important;border:1px solid #ffffff24;color:#fff}
-header button:hover{background-color:#ffffff26!important}
-.bg-amber-500{background:linear-gradient(160deg,var(--copper2),var(--copper) 60%,#a64f1d)!important;color:#fff!important}
-main{padding-top:28px!important}
-
-/* مسیر بار */
-.stats{display:grid!important;grid-template-columns:repeat(6,1fr);gap:0!important;background:var(--card);border-radius:24px;border:1px solid var(--line);overflow:hidden}
-.stats>div{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:18px 16px!important;position:relative;color:var(--ink)!important;cursor:pointer}
-.stats>div:hover,.stats>div:focus-visible{background:#c2662d14!important}
-.stats>div>div:first-child{color:var(--mute)!important;font-size:12px;font-weight:700}
-.stats>div>div:last-child{color:var(--ink)!important;font-size:2.3rem;font-weight:900;line-height:1.4}
-.stats>div:nth-child(n+2):nth-child(-n+4)::after{content:"";position:absolute;bottom:0;inset-inline:0;height:6px;background:#e5a50a}
-.stats>div:nth-child(3)::after{background:#2878c8}
-.stats>div:nth-child(4)::after{background:#14976a}
-.stats>div:nth-child(5)>div:last-child{color:#d6453d!important}
-.stats>div:last-child{background:var(--petrol)!important;cursor:default}
-.stats>div:last-child>div{color:#fff!important}
-.stats #stat-freight{color:var(--copper2)!important;font-size:1.35rem;line-height:2.6}
-
-.card-bg{background-color:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important}
-input:not([type=file]),select,textarea{border-radius:12px!important;border-color:var(--line)!important;background-color:var(--card);color:var(--ink)}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #c2662d66!important;outline-offset:1px}
-#search-input{padding-block:14px;font-size:15px}
-#filter-pills .filter-btn{border-radius:99px;padding:8px 16px;background:transparent;border:1px solid var(--line);color:var(--mute)}
-#filter-pills .filter-btn.bg-slate-900{background:var(--petrol)!important;border-color:var(--copper);color:#fff}
-
-/* جدول */
-#table-view-container{background:transparent!important;border:0!important;box-shadow:none!important}
-#table-view-container table{border-collapse:separate;border-spacing:0 10px;min-width:920px}
-#table-view-container thead,#table-view-container th{background:transparent!important;border:0!important;color:var(--mute)!important}
-#dispatch-tbody td{background:var(--card);border-block:1px solid var(--line);padding-block:16px}
-#dispatch-tbody td:first-child{border-radius:0 16px 16px 0;border-right:6px solid #e5a50a}
-#dispatch-tbody td:last-child{border-radius:16px 0 0 16px;border-left:1px solid var(--line)}
-#dispatch-tbody tr:has(.bg-blue-100) td:first-child{border-right-color:#2878c8}
-#dispatch-tbody tr:has(.bg-emerald-100) td:first-child{border-right-color:#14976a}
-#dispatch-tbody tr:has(.bg-red-100) td:first-child{border-right-color:#d6453d}
-#dispatch-tbody tr:hover td{background:color-mix(in srgb,var(--card),var(--copper) 6%)}
-
-/* کارت به شکل بارنامه */
-#card-view-container>div{border-radius:20px;border-top:6px solid #e5a50a!important;padding:18px}
-#card-view-container>div:has(.bg-blue-100){border-top-color:#2878c8!important}
-#card-view-container>div:has(.bg-emerald-100){border-top-color:#14976a!important}
-#card-view-container>div:has(.bg-red-100){border-top-color:#d6453d!important}
-#card-view-container .bg-slate-50{background:transparent!important;border-top:2px dashed var(--line);border-radius:0;padding:12px 0 0;color:var(--ink)}
-#card-view-container .font-black{font-size:1.25rem}
-#card-view-container button{min-height:40px;border-radius:12px}
-
-.modal-backdrop>div{border-radius:26px}
-.modal-backdrop .bg-slate-50,.modal-backdrop .bg-sky-50\/70{background:color-mix(in srgb,var(--card),var(--ink) 4%)!important;border-color:var(--line)!important}
-.dark-mode .modal-backdrop label,.dark-mode .modal-backdrop .text-slate-800{color:var(--ink)}
-#toast{background:var(--petrol);border-color:var(--copper);font-size:13px}
-#fab{display:none}
-}
-@media screen and (max-width:767px){
-header{position:relative!important}
-header .flex-wrap.gap-1\.5{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px}
-.stats{grid-template-columns:repeat(3,1fr)}
-.stats>div{padding:12px 10px!important}
-.stats>div>div:last-child{font-size:1.7rem}
-.stats #stat-freight{font-size:.85rem;line-height:3}
-main{padding-bottom:90px!important}
-#fab{display:block;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));inset-inline:16px;z-index:40;padding:15px;border-radius:18px;font-weight:900;box-shadow:0 12px 28px -8px #0008}
-#toast{bottom:84px}
-}
-@media print{#fab{display:none}}
-@media (prefers-reduced-motion:reduce){.status-pulse{animation:none}}
-</style>
-<script>
-(() => {
-  const stats = document.querySelector('main > section');
-  stats.className = 'stats';
-  ['all','ready','transit','delivered','alert'].forEach((f, i) => {
-    const c = stats.children[i];
-    c.tabIndex = 0; c.setAttribute('role', 'button');
-    c.onclick = () => setFilter(f);
-    c.onkeydown = e => { if (e.key === 'Enter') setFilter(f); };
-  });
-  const fab = document.createElement('button');
-  fab.id = 'fab'; fab.type = 'button'; fab.className = 'bg-amber-500';
-  fab.textContent = '+ ثبت خروج بار';
-  fab.onclick = openDispatchModal;
-  document.body.appendChild(fab);
-})();
-</script>
-<style>
-@media screen{
-body{background:radial-gradient(900px 500px at 85% -5%,#c2662d26,transparent),radial-gradient(800px 500px at 0 30%,#1b8a9a22,transparent),var(--bg)!important;background-attachment:fixed!important}
-main>.stats{display:none!important}
-#hero{background:linear-gradient(150deg,#0e4452,#06181f 70%);color:#fff;border-radius:32px;padding:26px 22px 18px;box-shadow:0 30px 60px -30px #04141a;border:1px solid #ffffff1a;overflow:hidden}
-#hero h2{font-size:clamp(1.5rem,4vw,2.4rem);font-weight:900;line-height:1.6}
-#hero button{font:inherit;color:inherit;cursor:pointer}
-#route{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:58px 0 20px;text-align:center}
-#route::before{content:"";position:absolute;top:8px;inset-inline:16.6%;height:4px;background:repeating-linear-gradient(90deg,#e8955a 0 14px,transparent 14px 24px);animation:flow 1s linear infinite}
-#route .dot{display:block;width:20px;height:20px;border-radius:50%;margin:0 auto 10px;border:4px solid var(--c);background:#06181f;position:relative;box-shadow:0 0 22px var(--c)}
-#route b{display:block;font-size:clamp(2.6rem,9vw,4.5rem);font-weight:900;line-height:1.2;color:var(--c)}
-#truck{position:absolute;top:-34px;font-size:30px;right:14%;animation:drive 7s ease-in-out infinite}
-#chips{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #ffffff1a;padding-top:14px}
-#chips button{background:#ffffff0f;border:1px solid #ffffff1f;border-radius:99px;padding:9px 16px;font-size:13px}
-#hero button:hover{filter:brightness(1.25)}
-#card-view-container>div,#dispatch-tbody td{box-shadow:0 14px 28px -24px #06181f}
-#card-view-container>div{transition:transform .2s}
-#card-view-container>div:hover{transform:translateY(-4px)}
-}
-@keyframes flow{to{background-position:-24px 0}}
-@keyframes drive{0%{right:14%}85%,100%{right:80%}}
-#truck span{display:inline-block;transform:none}
-@media print{#hero{display:none}}
-@media (prefers-reduced-motion:reduce){#truck,#route::before{animation:none!important}}
-</style>
-<script>
-(() => {
-  const hero = document.createElement('section');
-  hero.id = 'hero';
-  const node = (f, l, c) => `<button type="button" data-f="${f}" style="--c:${c}"><i class="dot"></i><b data-s="${f}">0</b>${l}</button>`;
-  hero.innerHTML = `<h2>بارهای شما الان کجا هستند؟</h2>
-    <div id="route"><div id="truck"><span>🚚</span></div>${node('ready','آماده در انبار','#f5bd2f')}${node('transit','در راه باربری','#4fb0ff')}${node('delivered','رسیده به مشتری','#3ddc9b')}</div>
-    <div id="chips"><button type="button" data-f="all">کل ارسال‌ها: <strong data-s="total">0</strong></button><button type="button" data-f="alert">🔴 نیازمند پیگیری: <strong data-s="alert">0</strong></button><button type="button">💰 کرایه: <strong data-s="freight" dir="ltr">0</strong> ریال</button></div>`;
-  const stats = document.querySelector('main > .stats');
-  stats.before(hero);
-  const sync = () => hero.querySelectorAll('[data-s]').forEach(e => {
-    const v = document.getElementById('stat-' + e.dataset.s).textContent;
-    if (e.textContent !== v) e.textContent = v;
-  });
-  hero.querySelectorAll('[data-f]').forEach(b => b.onclick = () => setFilter(b.dataset.f));
-  new MutationObserver(sync).observe(stats, { subtree: true, childList: true, characterData: true });
-  sync();
-})();
-</script>
-<style>
-@media screen{
-:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e3e8;--petrol:#1d1d1f;--copper:#b8561f;--copper2:#d9773c}
-body.dark-mode{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#98989d;--line:#2c2c2e}
-body{background:var(--bg)!important;letter-spacing:0}
-header{background:color-mix(in srgb,var(--bg) 72%,transparent)!important;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:none!important;border-bottom:1px solid var(--line);color:var(--ink)!important}
-header::after{display:none}
-header h1,header p{color:var(--ink)!important}
-header p>span:first-child,header h1 span{display:none}
-header button,header .bg-slate-800,header .bg-sky-600,header .bg-indigo-700,header .bg-emerald-700{background:transparent!important;border:0!important;color:var(--ink)!important;border-radius:99px!important;padding-inline:14px}
-header button:hover{background:#8881!important}
-header .bg-amber-500,.bg-amber-500{background:var(--copper)!important;color:#fff!important}
-main{max-width:1120px!important}
-#hero{background:var(--card);color:var(--ink);border:0;box-shadow:none;border-radius:28px;padding:40px 28px 24px}
-#hero h2{text-align:center;font-size:clamp(1.7rem,5vw,3rem)}
-#route{margin:36px 0 28px}
-#truck{display:none}
-#route::before{animation:none;background:var(--line);height:2px;top:9px}
-#route .dot{background:var(--card);box-shadow:none}
-#route b{color:var(--ink);font-weight:800}
-#chips{justify-content:center;border-color:var(--line)}
-#chips button{background:var(--bg);border:0}
-.card-bg{border-color:transparent!important;box-shadow:none!important}
-#search-input{background:var(--bg)!important;border:0!important;border-radius:99px!important;padding-inline-start:44px}
-#filter-pills{background:var(--bg);padding:4px;border-radius:99px;gap:2px}
-#filter-pills .filter-btn{border:0}
-#filter-pills .filter-btn.bg-slate-900{background:var(--card)!important;color:var(--ink)!important;box-shadow:0 2px 8px #0002}
-#card-view-container>div{border:0!important;border-radius:24px;box-shadow:none}
-#card-view-container>div:hover{transform:none;box-shadow:0 18px 40px -24px #0006}
-#dispatch-tbody td{border-color:transparent!important;box-shadow:none}
-#dispatch-tbody td:first-child{border-right-width:4px}
-#card-view-container button,#dispatch-tbody td:last-child button{border-radius:99px}
-}
-@media screen and (max-width:767px){#filter-pills{border-radius:18px}}
-</style>
-<script>
-document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') {
-    e.preventDefault();
-    document.getElementById('search-input').focus();
-  }
-});
-</script>
 </body>
 </html>
