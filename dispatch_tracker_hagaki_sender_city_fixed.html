@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سیستم جامع و هوشمند رهگیری ارسال، بیجک و باربری</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <style>
+    body { font-family: 'Vazirmatn', sans-serif; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.72); backdrop-filter: blur(5px); }
+    .status-pulse { animation: pulse-red 2s infinite; }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+    }
+    .dark-mode { background-color: #0f172a !important; color: #f1f5f9 !important; }
+    .dark-mode .card-bg { background-color: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }
+    .dark-mode input, .dark-mode select, .dark-mode textarea { background-color: #0f172a !important; border-color: #475569 !important; color: #f8fafc !important; }
+    .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+    .dark-mode tr:hover { background-color: #334155 !important; }
+
+    /* Exact physical Hagaki sheets: one page per selected bijak */
+    @media print {
+      @page { size: 100mm 148mm; margin: 0; }
+
+      html, body {
+        display: block !important;
+        width: 100mm !important;
+        height: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+      }
+      body > *:not(#print-label-area) { display: none !important; }
+
+      #print-label-area {
+        display: block !important;
+        position: static !important;
+        width: 100mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+        color: #000 !important;
+      }
+
+      #print-label-area .a6-page {
+        display: block !important;
+        position: relative !important;
+        float: none !important;
+        width: 100mm !important;
+        min-width: 100mm !important;
+        max-width: 100mm !important;
+        /* Keep a 2mm safety reserve so Android/HP print drivers never spill
+           the last fraction of a millimetre onto an extra sheet. */
+        height: 146mm !important;
+        min-height: 146mm !important;
+        max-height: 146mm !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 5mm !important;
+        border-radius: 5mm !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid-page !important;
+        page-break-after: auto !important;
+        break-after: auto !important;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      /* Keep exactly one physical page between the two selected sheets. */
+      #print-label-area .a6-page + .a6-page {
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      #print-label-area .a6-page > div { max-width: 100% !important; box-sizing: border-box !important; }
+      #print-label-area .a6-page table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
+      #print-label-area .a6-page td {
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        font-size: 9px !important;
+      }
+      #print-label-area .a6-page tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      #print-label-area .a6-page,
+      #print-label-area .a6-page * { box-sizing: border-box !important; }
+      #print-label-area .a6-page:last-child { page-break-after: auto !important; break-after: auto !important; }
+
+      /* Label: rounded inset frame, matching the supplied reference, within Hagaki bounds. */
+      #print-label-area .a6-page:first-child {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        border: 0 !important;
+        padding: 5mm !important;
+      }
+      #print-label-area .a6-page:first-child::before {
+        content: "";
+        position: absolute;
+        inset: 4.5mm;
+        border: 1.5px solid #000;
+        border-radius: 5mm;
+        pointer-events: none;
+      }
+      #print-label-area .a6-page:first-child > * { position: relative; z-index: 1; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- PIN Lock Screen -->
+  <div id="pin-lock-screen" class="fixed inset-0 z-[100] hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-8 w-full max-w-xs text-center shadow-2xl space-y-5">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-black">🔒</div>
+      <div>
+        <h2 class="text-white font-black text-lg">ورود به سیستم باربری</h2>
+        <p class="text-xs text-slate-400 mt-1">پین‌کد امنیتی خود را وارد کنید</p>
+      </div>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+        onkeydown="if(event.key==='Enter') checkPin()"
+        class="w-full text-center text-2xl tracking-[0.5em] font-mono py-3 rounded-xl bg-slate-800 border border-slate-600 text-white focus:ring-2 focus:ring-amber-500 outline-none" />
+      <p id="pin-error" class="text-xs text-red-400 hidden">پین‌کد اشتباه است!</p>
+      <button onclick="checkPin()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">باز کردن قفل</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xl shadow">🚚</div>
+        <div>
+          <h1 class="text-base md:text-lg font-black">سیستم هوشمند رهگیری ارسال، بیجک و باربری <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 mr-1">PRO</span></h1>
+          <p class="text-[11px] text-slate-300 flex items-center gap-2">
+            <span>مدیریت کرایه، واتساپ مستقیم، تولید بیجک و OCR هوش مصنوعی</span>
+            <span id="sync-indicator" class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] text-emerald-400 border border-slate-700">● متصل به شیت</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="toggleDarkMode()" title="حالت شب / روز" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition">🌙</button>
+        <button onclick="toggleViewMode()" id="btn-view-mode" title="تغییر نمای جدول/کارت" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition">🃏 کارت</button>
+        <button onclick="openBijakModal()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center gap-1 shadow transition">
+          <span>🧾</span> تولید بیجک
+        </button>
+        <button onclick="openReportModal()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 transition">
+          <span>📊</span> گزارش
+        </button>
+        <button onclick="syncFromSheet()" id="btn-sync" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 transition">
+          <span>🔄</span> همگام‌سازی
+        </button>
+        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1 transition">
+          <span>⚙️</span> تنظیمات
+        </button>
+        <button onclick="openDispatchModal()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs md:text-sm shadow transition flex items-center gap-1">
+          <span>+</span> ثبت خروج بار
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- Stats Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="card-bg bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+        <div class="text-[11px] text-slate-500 mb-1">کل ارسال‌ها</div>
+        <div id="stat-total" class="text-2xl font-black">0</div>
+      </div>
+      <div class="card-bg bg-amber-50 rounded-2xl p-3.5 shadow-sm border border-amber-200">
+        <div class="text-[11px] text-amber-700 mb-1">🟡 آماده ارسال</div>
+        <div id="stat-ready" class="text-2xl font-black text-amber-700">0</div>
+      </div>
+      <div class="card-bg bg-blue-50 rounded-2xl p-3.5 shadow-sm border border-blue-200">
+        <div class="text-[11px] text-blue-700 mb-1">🔵 در راه باربری</div>
+        <div id="stat-transit" class="text-2xl font-black text-blue-700">0</div>
+      </div>
+      <div class="card-bg bg-emerald-50 rounded-2xl p-3.5 shadow-sm border border-emerald-200">
+        <div class="text-[11px] text-emerald-700 mb-1">🟢 تحویل شده</div>
+        <div id="stat-delivered" class="text-2xl font-black text-emerald-700">0</div>
+      </div>
+      <div class="card-bg bg-red-50 rounded-2xl p-3.5 shadow-sm border border-red-200">
+        <div class="text-[11px] text-red-700 mb-1">🔴 نیازمند پیگیری</div>
+        <div id="stat-alert" class="text-2xl font-black text-red-700">0</div>
+      </div>
+      <div class="card-bg bg-slate-900 text-white rounded-2xl p-3.5 shadow-sm border border-slate-800">
+        <div class="text-[11px] text-slate-300 mb-1">💰 جمع کرایه (ریال)</div>
+        <div id="stat-freight" class="text-lg font-black font-mono text-amber-400 truncate" dir="ltr">0</div>
+      </div>
+    </section>
+
+    <!-- Search, Filters & Export Bar -->
+    <section class="card-bg bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div class="relative flex-1">
+          <input id="search-input" type="text" oninput="renderList()" placeholder="جستجو در نام مشتری، بیجک، باربری، سایز کابل، تلفن، مقصد یا یادداشت..."
+            class="w-full pr-10 pl-8 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm" />
+          <span class="absolute right-3 top-2.5 text-slate-400">🔍</span>
+          <button onclick="document.getElementById('search-input').value='';renderList()" title="پاک کردن جستجو" class="absolute left-3 top-2.5 text-slate-400 hover:text-slate-600">×</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="sort-select" onchange="renderList()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white outline-none">
+            <option value="newest">مرتب‌سازی: جدیدترین</option>
+            <option value="oldest">مرتب‌سازی: قدیمی‌ترین</option>
+            <option value="freight_desc">بیشترین کرایه</option>
+            <option value="alerts_first">اول پیگیری‌ها / تاخیر</option>
+          </select>
+          <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">📊 اکسل CSV</button>
+          <button onclick="exportBackup()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">💾 بکاپ</button>
+          <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
+            📥 بازیابی
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 items-center justify-between border-t border-slate-100 pt-3">
+        <div class="flex flex-wrap gap-1.5" id="filter-pills">
+          <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">همه</button>
+          <button data-filter="ready" onclick="setFilter('ready')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🟡 آماده ارسال</button>
+          <button data-filter="transit" onclick="setFilter('transit')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🔵 در راه</button>
+          <button data-filter="delivered" onclick="setFilter('delivered')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🟢 تحویل شده</button>
+          <button data-filter="alert" onclick="setFilter('alert')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🔴 نقص / تاخیر</button>
+          <button data-filter="no_image" onclick="setFilter('no_image')" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">🖼 بدون عکس بیجک</button>
+        </div>
+        <div id="result-count" class="text-[11px] font-bold text-slate-500"></div>
+      </div>
+    </section>
+
+    <!-- Table View -->
+    <section id="table-view-container" class="card-bg bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
+            <tr>
+              <th class="py-3 px-4 font-bold">وضعیت / زمان</th>
+              <th class="py-3 px-4 font-bold">مشتری / گیرنده</th>
+              <th class="py-3 px-4 font-bold">شرح کالا / فاکتور</th>
+              <th class="py-3 px-4 font-bold">باربری / راننده</th>
+              <th class="py-3 px-4 font-bold">بیجک / کرایه</th>
+              <th class="py-3 px-4 font-bold">رسید</th>
+              <th class="py-3 px-4 font-bold text-center">عملیات سریع</th>
+            </tr>
+          </thead>
+          <tbody id="dispatch-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Card View (Mobile Friendly) -->
+    <section id="card-view-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+    <div id="empty-state" class="hidden py-14 text-center text-slate-400 card-bg bg-white rounded-2xl border border-slate-200">
+      <div class="text-4xl mb-2">📦</div>
+      <p class="text-sm font-medium">هیچ مرسوله‌ای با این فیلتر پیدا نشد.</p>
+    </div>
+
+  </main>
+
+  <!-- Bijak Generator Modal (Responsive Dual-Page - Monochrome Pro) -->
+  <div id="bijak-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] overflow-y-auto">
+      <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+        <div>
+          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
+          <p class="text-[11px] text-slate-500">تمام‌صفحه در چاپ بدون صفحه خالی اضافه + پشتیبانی از چند قلم بار همزمان</p>
+        </div>
+        <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Professional Sender Selector Cards -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-black text-slate-800">۱. انتخاب فرستنده</label>
+            <button type="button" onclick="closeBijakModal();openSettingsModal();" class="text-xs font-bold text-slate-600 hover:underline">+ مدیریت فرستنده‌ها در تنظیمات</button>
+          </div>
+          <div id="bijak-sender-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Bijak Form Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-200 pt-5">
+          <div>
+            <label class="block text-xs font-bold mb-1">نام باربری محترم</label>
+            <input id="b-carrier" list="dl-carriers" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: میهن تور / وطن" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">تاریخ روز</label>
+            <input id="b-date" oninput="renderBijakPreview()" type="text" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-slate-800 outline-none" />
+          </div>
+
+          <!-- Multi-item Cargo List -->
+          <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-black text-slate-800">۲. لیست اجناس تحویل داده شده (چندتایی)</label>
+              <button type="button" onclick="addBijakItemRow()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ افزودن بار دیگر</button>
+            </div>
+            <div id="bijak-items-list" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">شهر / مقصد گیرنده *</label>
+            <input id="b-city" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">فامیلی / نام گیرنده *</label>
+              <input id="b-receiver" list="dl-customers" oninput="renderBijakPreview()" type="text" placeholder="مثلاً: خراسانی" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-slate-800 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">موبایل گیرنده</label>
+              <input id="b-phone" oninput="renderBijakPreview()" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono text-left focus:ring-2 focus:ring-slate-800 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Monochrome Preview -->
+        <div class="border-t border-slate-200 pt-5 space-y-3">
+          <div class="text-xs font-black text-slate-600">پیش‌نمایش چاپ (سیاه‌سفید):</div>
+          <div id="bijak-live-preview" class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-200/70 p-4 rounded-2xl"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeBijakModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">بستن</button>
+          <button type="button" onclick="printBijak('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل روی بار)</button>
+          <button type="button" onclick="printBijak('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (تحویل باربری)</button>
+          <button type="button" onclick="printBijak('both')" class="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Dispatch Modal -->
+  <div id="dispatch-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+        <h2 id="modal-title" class="text-lg font-black">ثبت خروج بار جدید</h2>
+        <button onclick="closeDispatchModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
+      </div>
+
+      <form id="dispatch-form" onsubmit="saveDispatch(event)" class="p-6 space-y-5">
+        <input type="hidden" id="edit-id" />
+
+        <!-- Image Upload + Canvas Preprocessing + AI OCR -->
+        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">عکس بیجک / رسید باربری (با پیش‌پردازش و Gemini OCR)</h3>
+              <p class="text-xs text-slate-500">عکس در گوگل درایو ذخیره و لینک آن خودکار در واتساپ قرار می‌گیرد.</p>
+            </div>
+            <label class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+              📷 انتخاب / گرفتن عکس
+              <input id="receipt-file" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+            </label>
+          </div>
+
+          <div id="image-tools" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="rotateImage(90)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800">↻ چرخش ۹۰°</button>
+              <button type="button" onclick="toggleEnhance()" id="btn-enhance" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800">✨ تقویت کنتراست OCR</button>
+              <button type="button" onclick="resetImageEdits()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-600">بازنشانی</button>
+              <button type="button" onclick="runAIExtraction()" id="btn-ai-extract" class="mr-auto px-4 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-black shadow flex items-center gap-1.5">
+                <span>✨</span> استخراج فوق‌دقیق با AI
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div class="bg-slate-200 rounded-xl p-2 flex items-center justify-center max-h-72 overflow-hidden">
+                <canvas id="preview-canvas" class="max-w-full max-h-64 rounded-lg shadow bg-white"></canvas>
+              </div>
+              <div id="ai-status-box" class="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-2">
+                <div class="font-bold text-slate-800">وضعیت هوش مصنوعی:</div>
+                <p id="ai-status-text">تصویر آماده است. روی «استخراج فوق‌دقیق با AI» بزنید.</p>
+                <div id="ai-warnings" class="hidden bg-amber-50 border border-amber-200 text-amber-800 p-2 rounded-lg"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Cable Templates -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-500">افزودن سریع سایز کابل به شرح کالا:</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="appendItem('کابل 2*10')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 2*10</button>
+            <button type="button" onclick="appendItem('کابل 2*16')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 2*16</button>
+            <button type="button" onclick="appendItem('کابل 2*25')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 2*25</button>
+            <button type="button" onclick="appendItem('کابل 2*35')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 2*35</button>
+            <button type="button" onclick="appendItem('کابل 4*10')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 4*10</button>
+            <button type="button" onclick="appendItem('کابل 4*16')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 4*16</button>
+            <button type="button" onclick="appendItem('کابل 4*25')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 text-xs font-bold">+ 4*25</button>
+          </div>
+        </div>
+
+        <datalist id="dl-customers"></datalist>
+        <datalist id="dl-carriers"></datalist>
+        <datalist id="dl-destinations"></datalist>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold mb-1">نام مشتری / گیرنده *</label>
+            <input id="f-customer" list="dl-customers" required type="text" placeholder="انتخاب یا تایپ نام مشتری" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شماره تماس مشتری</label>
+            <input id="f-customer-phone" type="text" dir="ltr" placeholder="0912..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">مقصد / شهر</label>
+            <input id="f-destination" list="dl-destinations" type="text" placeholder="مثلاً: کاشان" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold mb-1">شرح کالا / سایز و متراژ کابل *</label>
+            <input id="f-items" required type="text" placeholder="مثلاً: 1 کلاف کابل 2*16 به متراژ 100 متر" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شماره فاکتور داخلی</label>
+            <input id="f-invoice" type="text" dir="ltr" placeholder="مثلاً: 1405-218" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">نام باربری / راننده</label>
+            <input id="f-carrier" list="dl-carriers" type="text" placeholder="انتخاب یا تایپ نام باربری" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">تلفن باربری / راننده</label>
+            <input id="f-carrier-phone" type="text" dir="ltr" placeholder="021-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شماره بیجک / بارنامه</label>
+            <input id="f-tracking" type="text" dir="ltr" placeholder="مثلاً: 14/1743222" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">تاریخ بیجک</label>
+            <input id="f-date" type="text" dir="ltr" placeholder="1405/10/05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">جمع کل کرایه (ریال)</label>
+            <input id="f-freight" type="text" dir="ltr" placeholder="7,650,000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none text-left font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">نوع پرداخت کرایه</label>
+            <select id="f-freight-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+              <option value="پس‌کرایه">پس‌کرایه (پرداخت توسط مشتری)</option>
+              <option value="پیش‌کرایه">پیش‌کرایه (تسویه شده)</option>
+              <option value="روی فاکتور">پرداخت ما (اضافه به فاکتور مشتری)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">وضعیت ارسال</label>
+            <select id="f-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+              <option value="ready">🟡 آماده ارسال (منتظر راننده)</option>
+              <option value="transit">🔵 تحویل باربری / در راه</option>
+              <option value="delivered">🟢 تحویل گرفته شد</option>
+              <option value="alert">🔴 نقص مدارک / تاخیر</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold mb-1">توضیحات تکمیلی</label>
+            <textarea id="f-notes" rows="2" placeholder="فرستنده، ساعت، هشدارها یا جزئیات تکمیلی..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeDispatchModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">انصراف</button>
+          <button type="submit" id="btn-save-submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black shadow">ذخیره و ارسال به شیت</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Carrier Analytics Report Modal -->
+  <div id="report-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 card-bg bg-white">
+        <h3 class="font-black text-base">📊 گزارش عملکرد باربری‌ها و کرایه‌ها</h3>
+        <button onclick="document.getElementById('report-modal').classList.add('hidden');document.getElementById('report-modal').classList.remove('flex')" class="text-slate-500 text-xl">×</button>
+      </div>
+      <div id="report-body" class="p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Includes Sender Management) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
+    <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 card-bg bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
+        <h3 class="font-black">⚙️ تنظیمات سیستم و مدیریت فرستنده‌ها</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-500 text-xl">×</button>
+      </div>
+      <div class="p-6 space-y-5">
+
+        <!-- Senders Management -->
+        <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+          <div class="font-black text-sm text-sky-900">👤 لیست فرستنده‌ها (برای تولید بیجک)</div>
+          <div id="settings-sender-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-sky-200">
+            <input id="new-sender-name" type="text" placeholder="نام فرستنده (مثلاً: البرز پارس)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white" />
+            <input id="new-sender-city" type="text" placeholder="شهر فرستنده (مثلاً: تهران)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white" />
+            <input id="new-sender-phone" type="text" dir="ltr" placeholder="0912..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-left outline-none bg-white sm:col-span-2" />
+          </div>
+          <button type="button" onclick="addSender()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black transition">+ افزودن فرستنده جدید</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">لینک وب‌اپ گوگل شیت (Apps Script URL)</label>
+            <input id="sheet-url-input" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">کلید Gemini API Key</label>
+            <input id="api-key-input" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">مدل Vision هوش مصنوعی</label>
+            <select id="api-model-select" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-white">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (سریع و دقیق - پیشنهادی)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">قفل امنیتی پین‌کد (اختیاری - خالی بگذارید تا غیرفعال شود)</label>
+            <input id="pin-setting-input" type="text" inputmode="numeric" maxlength="6" placeholder="مثلاً: 1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">بستن</button>
+          <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">ذخیره تنظیمات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl border-4 border-white" />
+  </div>
+
+  <!-- Hidden Print Label Area -->
+  <div id="print-label-area" class="hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-bold border border-slate-700"></div>
+
+  <script>
+    const STORAGE_KEY = 'dispatch_tracker_records_v2';
+    const SETTINGS_KEY = 'dispatch_tracker_settings_v2';
+    const SENDERS_KEY = 'dispatch_tracker_senders_v1';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwpKm_VVwZ_E5W2AMDAih5_Fgp0ZoCWeIr8ptkupdR3U7DWF4cLQ05aNmmDQirUn5CrSw/exec';
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [];
+    let senders = JSON.parse(localStorage.getItem(SENDERS_KEY) || 'null') || [
+      { id: 'snd-1', name: 'البرز پارس کابل', phone: '09120000000' }
+    ];
+    let selectedSenderId = senders[0]?.id || '';
+    let currentFilter = 'all';
+    let isCardView = window.innerWidth < 768;
+
+    // Canvas state
+    let originalImgObj = null;
+    let currentRotation = 0;
+    let isEnhanced = false;
+    let currentProcessedBase64 = '';
+
+    // Init Theme & Lock
+    (function initApp() {
+      if (localStorage.getItem('dispatch_dark') === '1') document.body.classList.add('dark-mode');
+      updateViewButton();
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      if (s.pin && s.pin.trim()) {
+        document.getElementById('pin-lock-screen').classList.remove('hidden');
+      }
+      renderList();
+      syncFromSheet();
+    })();
+
+    function getTodayShamsi() {
+      try {
+        return new Intl.DateTimeFormat('fa-IR-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      } catch {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    // Senders CRUD
+    function saveSenders() {
+      localStorage.setItem(SENDERS_KEY, JSON.stringify(senders));
+    }
+
+    function renderSettingsSenders() {
+      const box = document.getElementById('settings-sender-list');
+      if (!senders.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-2">هنوز فرستنده‌ای ثبت نشده است.</div>`;
+        return;
+      }
+      box.innerHTML = senders.map(s => `
+        <div class="flex items-center justify-between bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <div class="font-bold text-slate-800">${s.name}</div>
+            <div class="text-slate-500">شهر: ${s.city || 'ثبت نشده'}</div>
+            <div class="font-mono text-slate-500" dir="ltr">${s.phone || ''}</div>
+          </div>
+          <button type="button" onclick="deleteSender('${s.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold">حذف</button>
+        </div>`).join('');
+    }
+
+    function addSender() {
+      const name = document.getElementById('new-sender-name').value.trim();
+      const phone = document.getElementById('new-sender-phone').value.trim();
+      const city = document.getElementById('new-sender-city').value.trim();
+      if (!name) { showToast('نام فرستنده را وارد کنید'); return; }
+      const newS = { id: 'snd-' + Date.now(), name, phone, city };
+      senders.push(newS);
+      saveSenders();
+      document.getElementById('new-sender-name').value = '';
+      document.getElementById('new-sender-phone').value = '';
+      document.getElementById('new-sender-city').value = '';
+      selectedSenderId = newS.id;
+      renderSettingsSenders();
+      showToast('فرستنده جدید اضافه شد ✅');
+    }
+
+    function deleteSender(id) {
+      senders = senders.filter(x => x.id !== id);
+      saveSenders();
+      if (selectedSenderId === id) selectedSenderId = senders[0]?.id || '';
+      renderSettingsSenders();
+    }
+
+    // Bijak Generator Modal (Multi-item + Monochrome Pro Design)
+    let bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: '' }];
+
+    function renderBijakItemsList() {
+      const container = document.getElementById('bijak-items-list');
+      if (!container) return;
+      container.innerHTML = bijakItems.map((it, idx) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
+          <input type="number" min="1" value="${it.qty}" oninput="updateBijakItem(${idx}, 'qty', this.value)"
+            class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-center outline-none" />
+          <select onchange="updateBijakItem(${idx}, 'unit', this.value)"
+            class="w-28 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+            ${['کلاف کابل','قرقره کابل','گونی','کارتن','بسته','توپ','حلقه'].map(u => `<option value="${u}" ${it.unit===u?'selected':''}>${u}</option>`).join('')}
+          </select>
+          <input type="text" value="${(it.desc || '').replace(/"/g, '&quot;')}" oninput="updateBijakItem(${idx}, 'desc', this.value)"
+            placeholder="توضیح (مثلاً: کابل 2*16 مشکی - اختیاری)"
+            class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none" />
+          <button type="button" onclick="removeBijakItemRow(${idx})" title="حذف این ردیف"
+            class="w-7 h-7 rounded-lg ${bijakItems.length > 1 ? 'bg-slate-100 hover:bg-red-100 text-slate-600 hover:text-red-600' : 'opacity-30 cursor-not-allowed'} text-sm font-bold flex items-center justify-center">×</button>
+        </div>`).join('');
+      renderBijakPreview();
+    }
+
+    function addBijakItemRow() {
+      bijakItems.push({ qty: 1, unit: 'گونی', desc: '' });
+      renderBijakItemsList();
+    }
+
+    function updateBijakItem(idx, field, val) {
+      bijakItems[idx][field] = field === 'qty' ? Math.max(1, parseInt(val || '1', 10)) : val;
+      renderBijakPreview();
+    }
+
+    function removeBijakItemRow(idx) {
+      if (bijakItems.length <= 1) return;
+      bijakItems.splice(idx, 1);
+      renderBijakItemsList();
+    }
+
+    function renderBijakSenderGrid() {
+      const grid = document.getElementById('bijak-sender-grid');
+      if (!senders.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-700 bg-slate-100 border border-slate-300 p-3 rounded-xl">هیچ فرستنده‌ای ثبت نشده. از دکمه «مدیریت فرستنده‌ها در تنظیمات» یک فرستنده اضافه کنید.</div>`;
+        return;
+      }
+      grid.innerHTML = senders.map(s => {
+        const active = s.id === selectedSenderId;
+        return `
+          <button type="button" onclick="selectBijakSender('${s.id}')"
+            class="text-right p-3 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${active ? 'border-slate-900 bg-slate-100 shadow-sm' : 'border-slate-200 hover:border-slate-400 bg-white'}">
+            <div>
+              <div class="text-sm font-black text-slate-900">${s.name}</div>
+              <div class="text-xs text-slate-500">شهر: ${s.city || '—'}</div>
+              <div class="text-xs font-mono text-slate-500" dir="ltr">${s.phone || '-'}</div>
+            </div>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}">${active ? '✓' : ''}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectBijakSender(id) {
+      selectedSenderId = id;
+      renderBijakSenderGrid();
+      renderBijakPreview();
+    }
+
+    function openBijakModal(recordId) {
+      if (!selectedSenderId && senders.length) selectedSenderId = senders[0].id;
+      renderBijakSenderGrid();
+      document.getElementById('b-date').value = getTodayShamsi();
+
+      if (recordId) {
+        const r = records.find(x => x.id === recordId);
+        if (r) {
+          document.getElementById('b-carrier').value = r.carrier || '';
+          document.getElementById('b-city').value = r.destination || '';
+          document.getElementById('b-receiver').value = r.customer || '';
+          document.getElementById('b-phone').value = r.customerPhone || '';
+          bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: r.items || '' }];
+        }
+      } else {
+        document.getElementById('b-carrier').value = '';
+        document.getElementById('b-city').value = '';
+        document.getElementById('b-receiver').value = '';
+        document.getElementById('b-phone').value = '';
+        bijakItems = [{ qty: 1, unit: 'کلاف کابل', desc: '' }];
+      }
+
+      renderBijakItemsList();
+      document.getElementById('bijak-modal').classList.remove('hidden');
+      document.getElementById('bijak-modal').classList.add('flex');
+    }
+
+    function closeBijakModal() {
+      document.getElementById('bijak-modal').classList.add('hidden');
+      document.getElementById('bijak-modal').classList.remove('flex');
+    }
+
+    function buildBijakPagesHTML() {
+      const sender = senders.find(x => x.id === selectedSenderId) || { name: '-', phone: '' };
+      const carrier = document.getElementById('b-carrier').value.trim() || '................';
+      const date = document.getElementById('b-date').value.trim() || getTodayShamsi();
+      const city = document.getElementById('b-city').value.trim() || '-';
+      const receiver = document.getElementById('b-receiver').value.trim() || '-';
+      const phone = document.getElementById('b-phone').value.trim() || '-';
+      const totalQty = bijakItems.reduce((s, it) => s + (parseInt(it.qty, 10) || 1), 0);
+
+      const itemsSummaryText = bijakItems.map(it => `${it.qty} ${it.unit}${it.desc ? ` (${it.desc})` : ''}`).join(' + ');
+      const itemsRowsHTML = bijakItems.map((it, i) => `
+        <tr style="border-bottom:1px solid #cbd5e1;">
+          <td style="padding:4px 2px;font-weight:900;width:24px;text-align:center;">${i + 1}</td>
+          <td style="padding:4px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
+          <td style="padding:4px 4px;font-size:11px;color:#1e293b;">${it.desc || '—'}</td>
+        </tr>`).join('');
+
+      const page1Label = `
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:0;text-align:center;padding:4mm 3mm;">
+          <div style="border-bottom:1.5px solid #000;padding-bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+            <span>مقصد / شهر</span>
+            <span style="font-family:monospace;">${date}</span>
+          </div>
+
+          <div style="padding:9mm 4px 8mm;">
+            <div style="font-size:32px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
+          </div>
+
+          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:5mm 6px;margin:3mm 0;border-radius:4mm;">
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:2px;">گیرنده:</div>
+            <div style="font-size:28px;font-weight:900;line-height:1.15;">${receiver}</div>
+            ${phone !== '-' ? `<div style="font-size:17px;font-family:monospace;font-weight:900;margin-top:6px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
+          </div>
+
+          <div style="padding:5mm 4px 2mm;font-size:12px;">
+            <div style="font-weight:900;margin-bottom:2px;">تعداد کل: ${totalQty} بسته</div>
+            <div style="font-size:11px;color:#334155;line-height:1.35;">${itemsSummaryText}</div>
+          </div>
+
+          <div style="font-size:10.5px;color:#334155;border-top:1px dashed #64748b;padding-top:4px;margin-top:4px;display:flex;justify-content:space-between;">
+            <span><strong>فرستنده:</strong> ${sender.name}${sender.city ? ` | ${sender.city}` : ''}</span>
+            <span dir="ltr" style="font-family:monospace;">${sender.phone || ''}</span>
+          </div>
+        </div>`;
+
+      const page2Receipt = `
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px;color:#475569;font-weight:700;">حواله تحویل به باربری</div>
+              <strong style="font-size:15px;">باربری محترم: ${carrier}</strong>
+            </div>
+            <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1;">${date}</div>
+          </div>
+
+          <div style="border:1.5px solid #000;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+            <div style="background:#f1f5f9;border-bottom:1.5px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
+              <span>اقلام تحویل داده شده</span>
+              <span>جمع کل: ${totalQty} عدد</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;">
+              <tbody>${itemsRowsHTML}</tbody>
+            </table>
+          </div>
+
+          <div style="border:1.5px dashed #475569;border-radius:8px;padding:7px 9px;margin-bottom:7px;background:#fcfcfc;">
+            <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">فرستنده:</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:13px;font-weight:900;">${sender.name}${sender.city ? ` <small style="font-size:10px;font-weight:700;color:#475569;">(${sender.city})</small>` : ''}</span>
+              <span style="font-size:11.5px;font-family:monospace;font-weight:700;" dir="ltr">${sender.phone || '-'}</span>
+            </div>
+          </div>
+
+          <div style="border:1.5px solid #000;border-radius:8px;padding:7px 9px;background:#f8fafc;margin-bottom:8px;">
+            <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">گیرنده:</div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px;">
+              <span><strong>شهر:</strong> ${city}</span>
+              <span><strong>فامیلی:</strong> ${receiver}</span>
+            </div>
+            <div style="font-size:12.5px;border-top:1px dashed #cbd5e1;padding-top:2px;margin-top:2px;">
+              <strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;font-weight:900;">${phone}</span>
+            </div>
+          </div>
+
+          <div style="border-top:1.5px solid #000;padding-top:6px;margin-top:10px;font-size:10px;font-weight:700;display:flex;justify-content:space-between;">
+            <span>امضاء تحویل‌دهنده</span>
+            <span>مهر / امضاء باربری</span>
+          </div>
+        </div>`;
+
+      return { page1Label, page2Receipt };
+    }
+
+    function renderBijakPreview() {
+      const box = document.getElementById('bijak-live-preview');
+      if (!box) return;
+      const { page1Label, page2Receipt } = buildBijakPagesHTML();
+      box.innerHTML = page1Label + page2Receipt;
+    }
+
+    function printBijak(mode = 'both') {
+      const { page1Label, page2Receipt } = buildBijakPagesHTML();
+      const area = document.getElementById('print-label-area');
+
+      // Build only the requested sheet(s): one page for each single-print action,
+      // and exactly two page containers for the combined action.
+      if (mode === 'label') {
+        area.innerHTML = page1Label;
+      } else if (mode === 'receipt') {
+        area.innerHTML = page2Receipt;
+      } else {
+        area.innerHTML = page1Label + page2Receipt;
+      }
+
+      // Wait for layout before opening the native print dialog.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.print());
+      });
+    }
+
+    // Remove temporary print markup after the print dialog closes.
+    window.addEventListener('afterprint', () => {
+      const area = document.getElementById('print-label-area');
+      if (area) area.innerHTML = '';
+    });
+
+    function checkPin() {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === (s.pin || '').trim()) {
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        document.getElementById('pin-error').classList.add('hidden');
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark-mode');
+      localStorage.setItem('dispatch_dark', document.body.classList.contains('dark-mode') ? '1' : '0');
+    }
+
+    function toggleViewMode() {
+      isCardView = !isCardView;
+      updateViewButton();
+      renderList();
+    }
+
+    function updateViewButton() {
+      document.getElementById('btn-view-mode').textContent = isCardView ? '📋 جدول' : '🃏 کارت';
+    }
+
+    function getSheetUrl() {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      return (s.sheetUrl || DEFAULT_SHEET_URL).trim();
+    }
+
+    function setSyncStatus(text, colorCls) {
+      const el = document.getElementById('sync-indicator');
+      el.textContent = text;
+      el.className = `px-2 py-0.5 rounded-full bg-slate-800 text-[10px] border border-slate-700 ${colorCls}`;
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateDatalists();
+      renderList();
+    }
+
+    function updateDatalists() {
+      const customers = [...new Set(records.map(r => r.customer).filter(Boolean))];
+      const carriers = [...new Set(records.map(r => r.carrier).filter(Boolean))];
+      const dests = [...new Set(records.map(r => r.destination).filter(Boolean))];
+      document.getElementById('dl-customers').innerHTML = customers.map(c => `<option value="${c}">`).join('');
+      document.getElementById('dl-carriers').innerHTML = carriers.map(c => `<option value="${c}">`).join('');
+      document.getElementById('dl-destinations').innerHTML = dests.map(c => `<option value="${c}">`).join('');
+    }
+
+    function parseFreightNum(str) {
+      return parseInt(String(str || '').replace(/[^\d]/g, '') || '0', 10);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function appendItem(text) {
+      const el = document.getElementById('f-items');
+      el.value = el.value.trim() ? `${el.value.trim()} + ${text}` : text;
+      el.focus();
+    }
+
+    function copyText(txt, label) {
+      navigator.clipboard.writeText(txt).then(() => showToast(`${label} کپی شد ✅`));
+    }
+
+    // Google Sheets Sync
+    async function syncFromSheet() {
+      const url = getSheetUrl();
+      if (!url) return;
+      const btn = document.getElementById('btn-sync');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span>...';
+      setSyncStatus('● در حال همگام‌سازی...', 'text-amber-400');
+
+      try {
+        const res = await fetch(url);
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          records = rows.map(r => ({
+            id: String(r.ID || ''), customer: String(r.Customer || ''),
+            customerPhone: String(r.CustomerPhone || ''), destination: String(r.Destination || ''),
+            items: String(r.Items || ''), invoice: String(r.Invoice || ''),
+            carrier: String(r.Carrier || ''), carrierPhone: String(r.CarrierPhone || ''),
+            tracking: String(r.Tracking || ''), date: String(r.Date || ''),
+            freight: String(r.Freight || ''), status: String(r.Status || 'ready'),
+            notes: String(r.Notes || ''), imageUrl: String(r.ImageUrl || ''),
+            imageData: '', createdAt: String(r.CreatedAt || new Date().toISOString())
+          })).reverse();
+          saveRecords();
+          setSyncStatus('● متصل به شیت', 'text-emerald-400');
+          if (records.length) showToast(`✅ ${records.length} مرسوله دریافت شد`);
+        }
+      } catch (err) {
+        setSyncStatus('● خطای اتصال به شیت', 'text-red-400');
+        showToast('خطا در ارتباط با گوگل شیت');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔄</span> همگام‌سازی';
+      }
+    }
+
+    async function pushToSheet(record) {
+      const url = getSheetUrl();
+      if (!url) return null;
+      setSyncStatus('● در حال ذخیره...', 'text-amber-400');
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ record })
+        });
+        const data = await res.json();
+        if (data.ok) { setSyncStatus('● متصل به شیت', 'text-emerald-400'); return data; }
+        throw new Error(data.error || 'خطا');
+      } catch {
+        setSyncStatus('● خطای ذخیره', 'text-red-400');
+        showToast('ذخیره محلی انجام شد اما ارسال به شیت خطا داد');
+        return null;
+      }
+    }
+
+    async function deleteFromSheet(id) {
+      const url = getSheetUrl();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+      } catch {}
+    }
+
+    function ageHoursOf(rec) { return Math.max(0, Math.floor((Date.now() - new Date(rec.createdAt).getTime()) / 36e5)); }
+    function isDelayed(rec) {
+      if (rec.status === 'delivered') return false;
+      const hrs = ageHoursOf(rec);
+      const hasImage = !!(rec.imageData || rec.imageUrl);
+      return (rec.status === 'transit' && hrs >= 24) || (!hasImage && rec.status === 'transit');
+    }
+
+    function statusBadge(rec) {
+      const map = {
+        ready: { label: '🟡 آماده ارسال', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+        transit: { label: '🔵 در راه باربری', cls: 'bg-blue-100 text-blue-800 border-blue-300' },
+        delivered: { label: '🟢 تحویل شده', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+        alert: { label: '🔴 نقص / تاخیر', cls: 'bg-red-100 text-red-800 border-red-300 status-pulse' }
+      };
+      const st = map[rec.status] || map.ready;
+      return `<button onclick="cycleStatus('${rec.id}')" title="کلیک برای تغییر وضعیت" class="px-2.5 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap transition hover:opacity-80 ${st.cls}">${st.label}</button>`;
+    }
+
+    async function cycleStatus(id) {
+      const order = ['ready', 'transit', 'delivered', 'alert'];
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      r.status = order[(order.indexOf(r.status) + 1) % order.length];
+      saveRecords(); showToast('وضعیت مرسوله تغییر کرد'); await pushToSheet(r);
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = btn.dataset.filter === f
+          ? 'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white'
+          : 'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderList();
+    }
+
+    function renderList() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const sortMode = document.getElementById('sort-select').value;
+
+      document.getElementById('stat-total').textContent = records.length;
+      document.getElementById('stat-ready').textContent = records.filter(r => r.status === 'ready').length;
+      document.getElementById('stat-transit').textContent = records.filter(r => r.status === 'transit').length;
+      document.getElementById('stat-delivered').textContent = records.filter(r => r.status === 'delivered').length;
+      document.getElementById('stat-alert').textContent = records.filter(r => r.status === 'alert' || isDelayed(r)).length;
+      document.getElementById('stat-freight').textContent = records.reduce((s, r) => s + parseFreightNum(r.freight), 0).toLocaleString('en-US');
+
+      let filtered = records.filter(r => {
+        if (currentFilter === 'alert' && !(r.status === 'alert' || isDelayed(r))) return false;
+        if (currentFilter === 'no_image' && (r.imageUrl || r.imageData)) return false;
+        if (!['all', 'alert', 'no_image'].includes(currentFilter) && r.status !== currentFilter) return false;
+        if (!q) return true;
+        return [r.customer, r.customerPhone, r.destination, r.items, r.carrier, r.carrierPhone, r.tracking, r.invoice, r.notes].join(' ').toLowerCase().includes(q);
+      });
+
+      if (sortMode === 'oldest') filtered.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      else if (sortMode === 'freight_desc') filtered.sort((a, b) => parseFreightNum(b.freight) - parseFreightNum(a.freight));
+      else if (sortMode === 'alerts_first') filtered.sort((a, b) => (isDelayed(b) || b.status === 'alert') - (isDelayed(a) || a.status === 'alert'));
+      else filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      document.getElementById('result-count').textContent = `${filtered.length} مورد نمایش داده می‌شود`;
+
+      const tableBox = document.getElementById('table-view-container');
+      const cardBox = document.getElementById('card-view-container');
+      const empty = document.getElementById('empty-state');
+
+      if (!filtered.length) {
+        tableBox.classList.add('hidden'); cardBox.classList.add('hidden'); empty.classList.remove('hidden'); return;
+      }
+      empty.classList.add('hidden');
+
+      if (isCardView) {
+        tableBox.classList.add('hidden'); cardBox.classList.remove('hidden');
+        cardBox.innerHTML = filtered.map(r => {
+          const imgSrc = r.imageUrl || r.imageData;
+          const delayed = isDelayed(r);
+          return `
+            <div class="card-bg bg-white rounded-2xl p-4 shadow-sm border ${delayed ? 'border-red-300' : 'border-slate-200'} space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                ${statusBadge(r)}
+                <span class="text-[10px] text-slate-400 font-mono">${ageHoursOf(r)} ساعت گذشته</span>
+              </div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="font-black text-base">${r.customer || '-'}</div>
+                  ${r.customerPhone ? `<div class="text-xs font-mono text-slate-500" dir="ltr">${r.customerPhone}</div>` : ''}
+                  <div class="text-xs text-slate-600">📍 ${r.destination || '-'}</div>
+                </div>
+                ${imgSrc ? `<img src="${imgSrc}" onclick="openLightbox('${imgSrc}')" class="w-14 h-14 object-cover rounded-xl border border-slate-300 cursor-zoom-in shrink-0" />` : ''}
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl text-xs space-y-1 text-slate-700">
+                <div class="font-bold">📦 ${r.items || '-'}</div>
+                <div>🚚 ${r.carrier || '-'} ${r.carrierPhone ? `(${r.carrierPhone})` : ''}</div>
+                <div class="flex justify-between font-mono text-[11px] pt-1 border-t border-slate-200">
+                  <span>بیجک: ${r.tracking || '-'}</span>
+                  <span class="text-emerald-700 font-bold">${r.freight ? r.freight + ' ریال' : ''}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button onclick="sendWhatsAppDirect('${r.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">واتساپ</button>
+                <button onclick="openBijakModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">بیجک</button>
+                <button onclick="editDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">ویرایش</button>
+                <button onclick="deleteDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">🗑</button>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        cardBox.classList.add('hidden'); tableBox.classList.remove('hidden');
+        document.getElementById('dispatch-tbody').innerHTML = filtered.map(r => {
+          const imgSrc = r.imageUrl || r.imageData;
+          const delayedWarn = isDelayed(r) && r.status !== 'alert'
+            ? `<div class="text-[10px] text-red-600 font-bold mt-1">⚠ فاقد عکس یا تاخیر (${ageHoursOf(r)}h)</div>`
+            : `<div class="text-[10px] text-slate-400 mt-1">${ageHoursOf(r)} ساعت پیش</div>`;
+          return `
+            <tr class="hover:bg-slate-50 transition align-top">
+              <td class="py-3 px-4">${statusBadge(r)}${delayedWarn}</td>
+              <td class="py-3 px-4">
+                <div class="font-bold">${r.customer || '-'}</div>
+                ${r.customerPhone ? `<button onclick="copyText('${r.customerPhone}','شماره مشتری')" class="text-xs text-blue-600 hover:underline font-mono" dir="ltr">${r.customerPhone}</button>` : ''}
+                <div class="text-xs text-slate-500 mt-0.5">${r.destination || ''}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-medium">${r.items || '-'}</div>
+                ${r.invoice ? `<div class="text-[11px] text-slate-500 mt-0.5">فاکتور: <span class="font-mono">${r.invoice}</span></div>` : ''}
+                ${r.notes ? `<div class="text-[11px] text-slate-500 mt-1 max-w-xs line-clamp-2" title="${r.notes.replace(/"/g,'&quot;')}">${r.notes}</div>` : ''}
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-medium">${r.carrier || '-'}</div>
+                ${r.carrierPhone ? `<button onclick="copyText('${r.carrierPhone}','تلفن باربری')" class="text-xs text-slate-500 hover:underline font-mono" dir="ltr">${r.carrierPhone}</button>` : ''}
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-mono font-bold" dir="ltr">${r.tracking || '-'}</div>
+                <div class="text-xs text-slate-500 font-mono" dir="ltr">${r.date || ''}</div>
+                ${r.freight ? `<div class="text-[11px] text-emerald-700 font-bold mt-0.5">${r.freight} ریال</div>` : ''}
+              </td>
+              <td class="py-3 px-4">
+                ${imgSrc ? `<img src="${imgSrc}" onclick="openLightbox('${imgSrc}')" class="w-11 h-11 object-cover rounded-lg border border-slate-300 cursor-zoom-in hover:scale-105 transition" />` : `<span class="text-xs text-slate-400">بدون عکس</span>`}
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex items-center justify-center gap-1">
+                  <button onclick="sendWhatsAppDirect('${r.id}')" title="واتساپ مستقیم با لینک بیجک" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">واتساپ</button>
+                  <button onclick="openBijakModal('${r.id}')" title="تولید بیجک" class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">بیجک</button>
+                  <button onclick="editDispatch('${r.id}')" title="ویرایش" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">ویرایش</button>
+                  <button onclick="deleteDispatch('${r.id}')" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">🗑</button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+    }
+
+    function sendWhatsAppDirect(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      const lines = [
+        `📦 *اطلاعات ارسال بار*`,
+        `👤 گیرنده: ${r.customer || '-'}`,
+        `🔌 شرح کالا: ${r.items || '-'}`,
+        `🚚 باربری/راننده: ${r.carrier || '-'}`,
+        r.carrierPhone ? `📞 تلفن باربری: ${r.carrierPhone}` : '',
+        r.tracking ? `🧾 شماره بیجک: ${r.tracking}` : '',
+        r.date ? `📅 تاریخ: ${r.date}` : '',
+        r.destination ? `📍 مقصد: ${r.destination}` : '',
+        r.freight ? `💰 کرایه حمل: ${r.freight} ریال` : '',
+        r.imageUrl ? `\n🖼 *لینک تصویر بیجک:*\n${r.imageUrl}` : ''
+      ].filter(Boolean).join('\n');
+
+      navigator.clipboard.writeText(lines).catch(() => {});
+      let phone = (r.customerPhone || '').replace(/[^\d]/g, '');
+      if (phone.startsWith('0')) phone = '98' + phone.slice(1);
+      if (phone.length >= 10) window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines)}`, '_blank');
+      else showToast('متن و لینک بیجک برای واتساپ کپی شد ✅');
+    }
+
+    function openReportModal() {
+      const stats = {};
+      records.forEach(r => {
+        const name = (r.carrier || 'نامشخص').trim();
+        if (!stats[name]) stats[name] = { count: 0, freight: 0, transit: 0 };
+        stats[name].count++; stats[name].freight += parseFreightNum(r.freight);
+        if (r.status === 'transit') stats[name].transit++;
+      });
+      const rows = Object.entries(stats).sort((a, b) => b[1].count - a[1].count);
+      document.getElementById('report-body').innerHTML = rows.length
+        ? `<table class="w-full text-right text-sm border-collapse">
+            <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2">باربری / راننده</th><th class="py-2">تعداد بار</th><th class="py-2">در راه</th><th class="py-2">جمع کرایه (ریال)</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${rows.map(([n, s]) => `<tr><td class="py-2.5 font-bold">${n}</td><td class="py-2.5 font-mono">${s.count}</td><td class="py-2.5 font-mono text-blue-600">${s.transit}</td><td class="py-2.5 font-mono text-emerald-700 font-bold">${s.freight.toLocaleString('en-US')}</td></tr>`).join('')}</tbody>
+           </table>`
+        : `<p class="text-center text-sm text-slate-400">هنوز باربری ثبت نشده است.</p>`;
+      document.getElementById('report-modal').classList.remove('hidden');
+      document.getElementById('report-modal').classList.add('flex');
+    }
+
+    function openDispatchModal() {
+      document.getElementById('dispatch-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('modal-title').textContent = 'ثبت خروج بار جدید';
+      document.getElementById('image-tools').classList.add('hidden');
+      document.getElementById('ai-warnings').classList.add('hidden');
+      originalImgObj = null; currentRotation = 0; isEnhanced = false; currentProcessedBase64 = '';
+      document.getElementById('dispatch-modal').classList.remove('hidden');
+      document.getElementById('dispatch-modal').classList.add('flex');
+    }
+    function closeDispatchModal() {
+      document.getElementById('dispatch-modal').classList.add('hidden');
+      document.getElementById('dispatch-modal').classList.remove('flex');
+    }
+
+    function editDispatch(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      openDispatchModal();
+      document.getElementById('modal-title').textContent = 'ویرایش مرسوله';
+      document.getElementById('edit-id').value = r.id;
+      document.getElementById('f-customer').value = r.customer || '';
+      document.getElementById('f-customer-phone').value = r.customerPhone || '';
+      document.getElementById('f-destination').value = r.destination || '';
+      document.getElementById('f-items').value = r.items || '';
+      document.getElementById('f-invoice').value = r.invoice || '';
+      document.getElementById('f-carrier').value = r.carrier || '';
+      document.getElementById('f-carrier-phone').value = r.carrierPhone || '';
+      document.getElementById('f-tracking').value = r.tracking || '';
+      document.getElementById('f-date').value = r.date || '';
+      document.getElementById('f-freight').value = r.freight || '';
+      document.getElementById('f-status').value = r.status || 'ready';
+      document.getElementById('f-notes').value = r.notes || '';
+      const src = r.imageData || r.imageUrl;
+      if (src) {
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = () => { originalImgObj = img; currentRotation = 0; isEnhanced = false; drawCanvas(); document.getElementById('image-tools').classList.remove('hidden'); };
+        img.src = src;
+      }
+    }
+
+    async function deleteDispatch(id) {
+      if (!confirm('آیا از حذف کامل این مرسوله از شیت و سیستم مطمئن هستید؟')) return;
+      records = records.filter(x => x.id !== id);
+      saveRecords(); showToast('مرسوله حذف شد'); await deleteFromSheet(id);
+    }
+
+    async function saveDispatch(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('btn-save-submit');
+      saveBtn.disabled = true; saveBtn.textContent = '⏳ در حال ذخیره...';
+      const editId = document.getElementById('edit-id').value;
+      const existing = editId ? records.find(x => x.id === editId) : null;
+      const fType = document.getElementById('f-freight-type').value;
+      let notes = document.getElementById('f-notes').value.trim();
+      if (!notes.includes(fType)) notes = `[${fType}] ${notes}`.trim();
+
+      const payload = {
+        id: editId || ('rec-' + Date.now()),
+        customer: document.getElementById('f-customer').value.trim(),
+        customerPhone: document.getElementById('f-customer-phone').value.trim(),
+        destination: document.getElementById('f-destination').value.trim(),
+        items: document.getElementById('f-items').value.trim(),
+        invoice: document.getElementById('f-invoice').value.trim(),
+        carrier: document.getElementById('f-carrier').value.trim(),
+        carrierPhone: document.getElementById('f-carrier-phone').value.trim(),
+        tracking: document.getElementById('f-tracking').value.trim(),
+        date: document.getElementById('f-date').value.trim(),
+        freight: document.getElementById('f-freight').value.trim(),
+        status: document.getElementById('f-status').value, notes,
+        imageUrl: existing?.imageUrl || '', imageData: currentProcessedBase64 || '',
+        createdAt: existing?.createdAt || new Date().toISOString()
+      };
+
+      const res = await pushToSheet(payload);
+      if (res && res.imageUrl) { payload.imageUrl = res.imageUrl; payload.imageData = ''; }
+      if (editId) { records = records.map(x => x.id === editId ? payload : x); showToast('تغییرات ذخیره شد ✅'); }
+      else { records.unshift(payload); showToast('مرسوله جدید ثبت شد ✅'); }
+      saveRecords(); saveBtn.disabled = false; saveBtn.textContent = 'ذخیره و ارسال به شیت'; closeDispatchModal();
+    }
+
+    // Image & Canvas
+    function handleImageUpload(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          originalImgObj = img; currentRotation = 0; isEnhanced = false;
+          document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
+          drawCanvas(); document.getElementById('image-tools').classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function rotateImage(deg) { currentRotation = (currentRotation + deg) % 360; drawCanvas(); }
+    function toggleEnhance() {
+      isEnhanced = !isEnhanced;
+      document.getElementById('btn-enhance').classList.toggle('bg-amber-100', isEnhanced);
+      document.getElementById('btn-enhance').classList.toggle('border-amber-400', isEnhanced);
+      drawCanvas();
+    }
+    function resetImageEdits() {
+      currentRotation = 0; isEnhanced = false;
+      document.getElementById('btn-enhance').classList.remove('bg-amber-100', 'border-amber-400');
+      drawCanvas();
+    }
+    function drawCanvas() {
+      if (!originalImgObj) return;
+      const canvas = document.getElementById('preview-canvas');
+      const ctx = canvas.getContext('2d');
+      const maxDim = 1400;
+      let w = originalImgObj.width, h = originalImgObj.height;
+      if (w > maxDim || h > maxDim) { const ratio = Math.min(maxDim / w, maxDim / h); w = Math.round(w * ratio); h = Math.round(h * ratio); }
+      canvas.width = (currentRotation === 90 || currentRotation === 270) ? h : w;
+      canvas.height = (currentRotation === 90 || currentRotation === 270) ? w : h;
+      ctx.save(); ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate((currentRotation * Math.PI) / 180);
+      ctx.filter = isEnhanced ? 'grayscale(100%) contrast(165%) brightness(108%)' : 'none';
+      ctx.drawImage(originalImgObj, -w / 2, -h / 2, w, h); ctx.restore();
+      currentProcessedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    // Gemini AI OCR
+    async function runAIExtraction() {
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      const apiKey = (settings.apiKey || '').trim();
+      const model = settings.model || 'gemini-3.5-flash-lite';
+      if (!apiKey) { openSettingsModal(); showToast('ابتدا کلید Gemini API را وارد کنید'); return; }
+      if (!currentProcessedBase64) return;
+
+      const btn = document.getElementById('btn-ai-extract');
+      const statusText = document.getElementById('ai-status-text');
+      const warnBox = document.getElementById('ai-warnings');
+      btn.disabled = true; btn.innerHTML = '<span>⏳</span> در حال اسکن...';
+      statusText.textContent = 'در حال ارسال تصویر به هوش مصنوعی...'; warnBox.classList.add('hidden');
+
+      const prompt = `این تصویر یک بیجک / قرارداد حمل باربری ایرانی است. تمام ارقام فارسی را به انگلیسی تبدیل کن و فیلدها را با دقت استخراج کن. اگر رقمی ناخوانا است در warnings بنویس.`;
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          carrier_name: { type: 'STRING' }, carrier_phones: { type: 'STRING' }, tracking_number: { type: 'STRING' },
+          date: { type: 'STRING' }, time: { type: 'STRING' }, sender_name: { type: 'STRING' },
+          receiver_name: { type: 'STRING' }, receiver_phone: { type: 'STRING' }, destination: { type: 'STRING' },
+          items_description: { type: 'STRING' }, total_freight_rial: { type: 'STRING' }, warnings: { type: 'STRING' }, extra_details: { type: 'STRING' }
+        }
+      };
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: currentProcessedBase64.split(',')[1] } }] }],
+            generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema }
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'خطا در Gemini API');
+        const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+
+        if (parsed.receiver_name) document.getElementById('f-customer').value = parsed.receiver_name;
+        if (parsed.receiver_phone) document.getElementById('f-customer-phone').value = parsed.receiver_phone;
+        if (parsed.destination) document.getElementById('f-destination').value = parsed.destination;
+        if (parsed.items_description) document.getElementById('f-items').value = parsed.items_description;
+        if (parsed.carrier_name) document.getElementById('f-carrier').value = parsed.carrier_name;
+        if (parsed.carrier_phones) document.getElementById('f-carrier-phone').value = parsed.carrier_phones;
+        if (parsed.tracking_number) document.getElementById('f-tracking').value = parsed.tracking_number;
+        if (parsed.date) document.getElementById('f-date').value = parsed.date;
+        if (parsed.total_freight_rial) document.getElementById('f-freight').value = parsed.total_freight_rial;
+
+        const np = [];
+        if (parsed.sender_name) np.push(`فرستنده: ${parsed.sender_name}`);
+        if (parsed.time) np.push(`ساعت: ${parsed.time}`);
+        if (parsed.extra_details) np.push(parsed.extra_details);
+        if (np.length) document.getElementById('f-notes').value = np.join(' | ');
+        if (parsed.warnings && parsed.warnings.trim()) { warnBox.textContent = `⚠ هشدار: ${parsed.warnings}`; warnBox.classList.remove('hidden'); }
+        statusText.textContent = '✅ استخراج با موفقیت انجام شد.'; showToast('اطلاعات بیجک استخراج شد ✨');
+      } catch (err) {
+        statusText.textContent = `❌ خطا: ${err.message}`;
+      } finally {
+        btn.disabled = false; btn.innerHTML = '<span>✨</span> استخراج فوق‌دقیق با AI';
+      }
+    }
+
+    // Settings
+    function openSettingsModal() {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      document.getElementById('sheet-url-input').value = s.sheetUrl || DEFAULT_SHEET_URL;
+      document.getElementById('api-key-input').value = s.apiKey || '';
+      document.getElementById('api-model-select').value = s.model || 'gemini-3.5-flash-lite';
+      document.getElementById('pin-setting-input').value = s.pin || '';
+      renderSettingsSenders();
+      document.getElementById('settings-modal').classList.remove('hidden');
+      document.getElementById('settings-modal').classList.add('flex');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('settings-modal').classList.remove('flex');
+    }
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        sheetUrl: document.getElementById('sheet-url-input').value.trim() || DEFAULT_SHEET_URL,
+        apiKey: document.getElementById('api-key-input').value.trim(),
+        model: document.getElementById('api-model-select').value,
+        pin: document.getElementById('pin-setting-input').value.trim()
+      }));
+      closeSettingsModal(); showToast('تنظیمات ذخیره شد ✅');
+    }
+
+    // Export CSV & JSON Backup
+    function exportCSV() {
+      const headers = ['ID','Customer','CustomerPhone','Destination','Items','Invoice','Carrier','CarrierPhone','Tracking','Date','Freight','Status','Notes','ImageUrl'];
+      const rows = records.map(r => headers.map(h => `"${String(r[h.charAt(0).toLowerCase() + h.slice(1)] || r[h] || '').replace(/"/g,'""')}"`).join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `dispatches-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+    }
+    function exportBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
+      a.download = `dispatch-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+    }
+    function importBackup(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try { const data = JSON.parse(ev.target.result); if (!Array.isArray(data)) throw new Error(); records = data; saveRecords(); showToast('بکاپ بازیابی شد ✅'); }
+        catch { showToast('خطا در فایل بکاپ'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+      document.getElementById('lightbox-modal').classList.add('flex');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+      document.getElementById('lightbox-modal').classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
