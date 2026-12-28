@@ -20,12 +20,14 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* Full-Page Responsive Print with Clean White Margins */
+    /* Bulletproof Print: Exact Margins, Rounded Corners, Zero Blank Pages */
     @media print {
-      @page { margin: 10mm; }
+      @page {
+        margin: 0 !important;
+      }
       html, body {
         width: 100% !important;
-        height: 100% !important;
+        height: auto !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
@@ -37,29 +39,37 @@
       #print-label-area {
         display: block !important;
         width: 100% !important;
-        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        color: #000 !important;
+      }
+      .print-sheet {
+        width: 100% !important;
+        height: 99vh !important;
+        padding: 10mm !important;
+        box-sizing: border-box !important;
+        background: #fff !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .print-sheet + .print-sheet {
+        page-break-before: always !important;
+        break-before: page !important;
       }
       .a6-page {
         width: 100% !important;
-        height: 94vh !important;
-        max-height: 94vh !important;
-        margin: 0 auto !important;
-        padding: 14px !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 16px !important;
         box-sizing: border-box !important;
+        border: 2.5px solid #000 !important;
+        border-radius: 18px !important;
         box-shadow: none !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-      .a6-page + .a6-page {
-        page-break-before: always !important;
-        break-before: page !important;
+        overflow: hidden !important;
       }
     }
   </style>
@@ -223,7 +233,7 @@
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
           <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">تمام‌صفحه در چاپ با حاشیه امن ۱۰ میلی‌متری + پشتیبانی از چند قلم بار همزمان</p>
+          <p class="text-[11px] text-slate-500">چاپ با گوشه‌های کرو، حاشیه سفید ۱۰ میلی‌متری و بدون صفحه خالی اضافه</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
@@ -701,8 +711,8 @@
         </tr>`).join('');
 
       const page1Label = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;text-align:center;padding:12px;">
-          <div style="border-bottom:1.5px solid #000;padding-bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:18px;text-align:center;padding:16px;">
+          <div style="border-bottom:1.5px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
             <span>مقصد / شهر</span>
             <span style="font-family:monospace;">${date}</span>
           </div>
@@ -711,7 +721,7 @@
             <div style="font-size:32px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
           </div>
 
-          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:12px 6px;margin:6px 0;border-radius:6px;">
+          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:12px 6px;margin:6px 0;border-radius:12px;">
             <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:2px;">گیرنده:</div>
             <div style="font-size:28px;font-weight:900;line-height:1.15;">${receiver}</div>
             ${phone !== '-' ? `<div style="font-size:17px;font-family:monospace;font-weight:900;margin-top:6px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
@@ -729,16 +739,16 @@
         </div>`;
 
       const page2Receipt = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:12px;">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:18px;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;">
             <div>
               <div style="font-size:10px;color:#475569;font-weight:700;">حواله تحویل به باربری</div>
               <strong style="font-size:15px;">باربری محترم: ${carrier}</strong>
             </div>
-            <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1;">${date}</div>
+            <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:2px 6px;border-radius:6px;border:1px solid #cbd5e1;">${date}</div>
           </div>
 
-          <div style="border:1.5px solid #000;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+          <div style="border:1.5px solid #000;border-radius:12px;overflow:hidden;margin-bottom:8px;">
             <div style="background:#f1f5f9;border-bottom:1.5px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
               <span>اقلام تحویل داده شده</span>
               <span>جمع کل: ${totalQty} عدد</span>
@@ -748,7 +758,7 @@
             </table>
           </div>
 
-          <div style="border:1.5px dashed #475569;border-radius:8px;padding:7px 9px;margin-bottom:7px;background:#fcfcfc;">
+          <div style="border:1.5px dashed #475569;border-radius:12px;padding:7px 9px;margin-bottom:7px;background:#fcfcfc;">
             <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">فرستنده:</div>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:13px;font-weight:900;">${sender.name}</span>
@@ -756,7 +766,7 @@
             </div>
           </div>
 
-          <div style="border:1.5px solid #000;border-radius:8px;padding:7px 9px;background:#f8fafc;margin-bottom:8px;">
+          <div style="border:1.5px solid #000;border-radius:12px;padding:7px 9px;background:#f8fafc;margin-bottom:8px;">
             <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">گیرنده:</div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px;">
               <span><strong>شهر:</strong> ${city}</span>
@@ -786,9 +796,10 @@
     function printBijak(mode = 'both') {
       const { page1Label, page2Receipt } = buildBijakPagesHTML();
       const area = document.getElementById('print-label-area');
-      if (mode === 'label') area.innerHTML = page1Label;
-      else if (mode === 'receipt') area.innerHTML = page2Receipt;
-      else area.innerHTML = page1Label + page2Receipt;
+      const wrap = html => `<div class="print-sheet">${html}</div>`;
+      if (mode === 'label') area.innerHTML = wrap(page1Label);
+      else if (mode === 'receipt') area.innerHTML = wrap(page2Receipt);
+      else area.innerHTML = wrap(page1Label) + wrap(page2Receipt);
       window.print();
     }
 
