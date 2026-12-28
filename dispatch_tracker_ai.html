@@ -20,42 +20,45 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* A6 Print Styling - Strictly 1 Page per Print (No Extra Blank Pages) */
+    /* Simple Responsive Print Styling - Fits Any Manual Paper Size */
     @media print {
-      @page { size: 105mm 148mm; margin: 0; }
+      @page { margin: 8mm; }
       html, body {
-        width: 105mm !important;
-        height: 148mm !important;
-        max-height: 148mm !important;
+        width: 100% !important;
+        height: auto !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
       body > *:not(#print-label-area) {
         display: none !important;
       }
       #print-label-area {
         display: block !important;
-        position: static !important;
-        width: 105mm !important;
+        width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
         color: #000 !important;
       }
       .a6-page {
-        width: 97mm !important;
-        height: 138mm !important;
-        max-height: 138mm !important;
-        margin: 4mm auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 92vh !important;
+        margin: 0 !important;
+        padding: 16px !important;
         box-sizing: border-box !important;
-        padding: 4mm !important;
-        overflow: hidden !important;
-        background: #fff !important;
-        color: #000 !important;
+        box-shadow: none !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .a6-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
     }
   </style>
@@ -86,7 +89,7 @@
         <div>
           <h1 class="text-base md:text-lg font-black">سیستم هوشمند رهگیری ارسال، بیجک و باربری <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 mr-1">PRO</span></h1>
           <p class="text-[11px] text-slate-300 flex items-center gap-2">
-            <span>مدیریت کرایه، واتساپ مستقیم، تولید بیجک A6 و OCR هوش مصنوعی</span>
+            <span>مدیریت کرایه، واتساپ مستقیم، تولید بیجک و OCR هوش مصنوعی</span>
             <span id="sync-indicator" class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] text-emerald-400 border border-slate-700">● متصل به شیت</span>
           </p>
         </div>
@@ -96,7 +99,7 @@
         <button onclick="toggleDarkMode()" title="حالت شب / روز" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition">🌙</button>
         <button onclick="toggleViewMode()" id="btn-view-mode" title="تغییر نمای جدول/کارت" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold transition">🃏 کارت</button>
         <button onclick="openBijakModal()" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-black flex items-center gap-1 shadow transition">
-          <span>🧾</span> تولید بیجک A6
+          <span>🧾</span> تولید بیجک
         </button>
         <button onclick="openReportModal()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 transition">
           <span>📊</span> گزارش
@@ -213,13 +216,13 @@
 
   </main>
 
-  <!-- Bijak Generator Modal (A6 Dual-Page - Monochrome Pro) -->
+  <!-- Bijak Generator Modal (Responsive Dual-Page - Monochrome Pro) -->
   <div id="bijak-modal" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4 overflow-y-auto">
     <div class="card-bg bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] overflow-y-auto">
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
-          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک ۲ برگی A6 (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">پشتیبانی از چند قلم بار همزمان (مثلاً ۱ گونی + ۱ قرقره کابل) + چاپ تک‌صفحه‌ای دقیق</p>
+          <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
+          <p class="text-[11px] text-slate-500">فیت با هر سایز کاغذ دستی + پشتیبانی از چند قلم بار همزمان</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
@@ -272,15 +275,15 @@
 
         <!-- Live Monochrome Preview -->
         <div class="border-t border-slate-200 pt-5 space-y-3">
-          <div class="text-xs font-black text-slate-600">پیش‌نمایش چاپ A6 (سیاه‌سفید):</div>
+          <div class="text-xs font-black text-slate-600">پیش‌نمایش چاپ (سیاه‌سفید):</div>
           <div id="bijak-live-preview" class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-200/70 p-4 rounded-2xl"></div>
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="closeBijakModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-100">بستن</button>
-          <button type="button" onclick="printBijakA6('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل روی بار)</button>
-          <button type="button" onclick="printBijakA6('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (تحویل باربری)</button>
-          <button type="button" onclick="printBijakA6('both')" class="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ A6</button>
+          <button type="button" onclick="printBijak('label')" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold">چاپ برگ ۱ (لیبل روی بار)</button>
+          <button type="button" onclick="printBijak('receipt')" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">چاپ برگ ۲ (تحویل باربری)</button>
+          <button type="button" onclick="printBijak('both')" class="px-6 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-black shadow">🖨 چاپ هر ۲ برگ</button>
         </div>
       </div>
     </div>
@@ -449,7 +452,7 @@
 
         <!-- Senders Management -->
         <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
-          <div class="font-black text-sm text-sky-900">👤 لیست فرستنده‌ها (برای تولید بیجک A6)</div>
+          <div class="font-black text-sm text-sky-900">👤 لیست فرستنده‌ها (برای تولید بیجک)</div>
           <div id="settings-sender-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-sky-200">
             <input id="new-sender-name" type="text" placeholder="نام فرستنده (مثلاً: البرز پارس)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none bg-white" />
@@ -691,19 +694,19 @@
       const itemsSummaryText = bijakItems.map(it => `${it.qty} ${it.unit}${it.desc ? ` (${it.desc})` : ''}`).join(' + ');
       const itemsRowsHTML = bijakItems.map((it, i) => `
         <tr style="border-bottom:1px solid #cbd5e1;">
-          <td style="padding:4px 2px;font-weight:900;width:28px;text-align:center;">${i + 1}</td>
-          <td style="padding:4px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
-          <td style="padding:4px 4px;font-size:11px;color:#1e293b;">${it.desc || '—'}</td>
+          <td style="padding:5px 2px;font-weight:900;width:28px;text-align:center;">${i + 1}</td>
+          <td style="padding:5px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
+          <td style="padding:5px 4px;font-size:11.5px;color:#1e293b;">${it.desc || '—'}</td>
         </tr>`).join('');
 
       const page1Label = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:16px;">
           <div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
             <span>مقصد / شهر</span>
             <span style="font-family:monospace;">${date}</span>
           </div>
 
-          <div style="padding:10px 4px;">
+          <div style="padding:12px 4px;">
             <div style="font-size:36px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
           </div>
 
@@ -713,19 +716,19 @@
             ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:900;margin-top:8px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
           </div>
 
-          <div style="padding:6px 4px;font-size:12px;">
+          <div style="padding:8px 4px;font-size:12px;">
             <div style="font-weight:900;margin-bottom:2px;">تعداد کل: ${totalQty} بسته</div>
             <div style="font-size:11px;color:#334155;line-height:1.4;">${itemsSummaryText}</div>
           </div>
 
-          <div style="font-size:10px;color:#334155;border-top:1px dashed #64748b;padding-top:6px;display:flex;justify-content:space-between;">
+          <div style="font-size:10.5px;color:#334155;border-top:1px dashed #64748b;padding-top:6px;display:flex;justify-content:space-between;">
             <span><strong>فرستنده:</strong> ${sender.name}</span>
             <span dir="ltr" style="font-family:monospace;">${sender.phone || ''}</span>
           </div>
         </div>`;
 
       const page2Receipt = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:16px;">
           <div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #000;padding-bottom:8px;margin-bottom:10px;">
               <div>
@@ -781,7 +784,7 @@
       box.innerHTML = page1Label + page2Receipt;
     }
 
-    function printBijakA6(mode = 'both') {
+    function printBijak(mode = 'both') {
       const { page1Label, page2Receipt } = buildBijakPagesHTML();
       const area = document.getElementById('print-label-area');
       if (mode === 'label') area.innerHTML = page1Label;
@@ -1030,7 +1033,7 @@
               </div>
               <div class="flex flex-wrap gap-1.5 pt-1">
                 <button onclick="sendWhatsAppDirect('${r.id}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">واتساپ</button>
-                <button onclick="openBijakModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">بیجک A6</button>
+                <button onclick="openBijakModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">بیجک</button>
                 <button onclick="editDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">ویرایش</button>
                 <button onclick="deleteDispatch('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">🗑</button>
               </div>
@@ -1071,7 +1074,7 @@
               <td class="py-3 px-4">
                 <div class="flex items-center justify-center gap-1">
                   <button onclick="sendWhatsAppDirect('${r.id}')" title="واتساپ مستقیم با لینک بیجک" class="px-2 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">واتساپ</button>
-                  <button onclick="openBijakModal('${r.id}')" title="تولید بیجک ۲ برگی A6" class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">بیجک</button>
+                  <button onclick="openBijakModal('${r.id}')" title="تولید بیجک" class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">بیجک</button>
                   <button onclick="editDispatch('${r.id}')" title="ویرایش" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">ویرایش</button>
                   <button onclick="deleteDispatch('${r.id}')" title="حذف" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">🗑</button>
                 </div>
