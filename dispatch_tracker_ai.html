@@ -20,9 +20,9 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* Simple Responsive Print Styling - Fits Any Manual Paper Size */
+    /* Fixed Print Styling - No Overflow on Hagaki / A6 / Any Paper Size */
     @media print {
-      @page { margin: 8mm; }
+      @page { margin: 5mm; }
       html, body {
         width: 100% !important;
         height: auto !important;
@@ -46,9 +46,8 @@
         width: 100% !important;
         max-width: 100% !important;
         height: auto !important;
-        min-height: 92vh !important;
         margin: 0 !important;
-        padding: 16px !important;
+        padding: 10px !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
         page-break-inside: avoid !important;
@@ -222,7 +221,7 @@
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
           <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">فیت با هر سایز کاغذ دستی + پشتیبانی از چند قلم بار همزمان</p>
+          <p class="text-[11px] text-slate-500">فیت با هر سایز کاغذ دستی بدون سرریز + پشتیبانی از چند قلم بار همزمان</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
@@ -694,81 +693,79 @@
       const itemsSummaryText = bijakItems.map(it => `${it.qty} ${it.unit}${it.desc ? ` (${it.desc})` : ''}`).join(' + ');
       const itemsRowsHTML = bijakItems.map((it, i) => `
         <tr style="border-bottom:1px solid #cbd5e1;">
-          <td style="padding:5px 2px;font-weight:900;width:28px;text-align:center;">${i + 1}</td>
-          <td style="padding:5px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
-          <td style="padding:5px 4px;font-size:11.5px;color:#1e293b;">${it.desc || '—'}</td>
+          <td style="padding:4px 2px;font-weight:900;width:24px;text-align:center;">${i + 1}</td>
+          <td style="padding:4px 4px;font-weight:800;white-space:nowrap;">${it.qty} ${it.unit}</td>
+          <td style="padding:4px 4px;font-size:11px;color:#1e293b;">${it.desc || '—'}</td>
         </tr>`).join('');
 
       const page1Label = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2.5px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:16px;">
-          <div style="border-bottom:2px solid #000;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;text-align:center;padding:12px;">
+          <div style="border-bottom:1.5px solid #000;padding-bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
             <span>مقصد / شهر</span>
             <span style="font-family:monospace;">${date}</span>
           </div>
 
-          <div style="padding:12px 4px;">
-            <div style="font-size:36px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
+          <div style="padding:10px 4px;">
+            <div style="font-size:32px;font-weight:900;letter-spacing:-0.5px;line-height:1.15;">${city}</div>
           </div>
 
-          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:16px 6px;margin:4px 0;border-radius:6px;">
-            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">گیرنده:</div>
-            <div style="font-size:30px;font-weight:900;line-height:1.15;">${receiver}</div>
-            ${phone !== '-' ? `<div style="font-size:18px;font-family:monospace;font-weight:900;margin-top:8px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
+          <div style="border-top:2px solid #000;border-bottom:2px solid #000;background:#f8fafc;padding:12px 6px;margin:6px 0;border-radius:6px;">
+            <div style="font-size:11px;font-weight:700;color:#334155;margin-bottom:2px;">گیرنده:</div>
+            <div style="font-size:28px;font-weight:900;line-height:1.15;">${receiver}</div>
+            ${phone !== '-' ? `<div style="font-size:17px;font-family:monospace;font-weight:900;margin-top:6px;letter-spacing:0.5px;" dir="ltr">${phone}</div>` : ''}
           </div>
 
           <div style="padding:8px 4px;font-size:12px;">
             <div style="font-weight:900;margin-bottom:2px;">تعداد کل: ${totalQty} بسته</div>
-            <div style="font-size:11px;color:#334155;line-height:1.4;">${itemsSummaryText}</div>
+            <div style="font-size:11px;color:#334155;line-height:1.35;">${itemsSummaryText}</div>
           </div>
 
-          <div style="font-size:10.5px;color:#334155;border-top:1px dashed #64748b;padding-top:6px;display:flex;justify-content:space-between;">
+          <div style="font-size:10.5px;color:#334155;border-top:1px dashed #64748b;padding-top:6px;margin-top:6px;display:flex;justify-content:space-between;">
             <span><strong>فرستنده:</strong> ${sender.name}</span>
             <span dir="ltr" style="font-family:monospace;">${sender.phone || ''}</span>
           </div>
         </div>`;
 
       const page2Receipt = `
-        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:16px;">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #000;padding-bottom:8px;margin-bottom:10px;">
-              <div>
-                <div style="font-size:10px;color:#475569;font-weight:700;">حواله تحویل به باربری</div>
-                <strong style="font-size:16px;">باربری محترم: ${carrier}</strong>
-              </div>
-              <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:3px 7px;border-radius:5px;border:1px solid #cbd5e1;">${date}</div>
+        <div class="a6-page" dir="rtl" style="font-family:Vazirmatn,sans-serif;background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px;color:#475569;font-weight:700;">حواله تحویل به باربری</div>
+              <strong style="font-size:15px;">باربری محترم: ${carrier}</strong>
             </div>
+            <div style="text-align:left;font-family:monospace;font-size:11px;font-weight:700;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1;">${date}</div>
+          </div>
 
-            <div style="border:1.5px solid #000;border-radius:8px;overflow:hidden;margin-bottom:10px;">
-              <div style="background:#f1f5f9;border-bottom:1.5px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
-                <span>اقلام تحویل داده شده</span>
-                <span>جمع کل: ${totalQty} عدد</span>
-              </div>
-              <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;">
-                <tbody>${itemsRowsHTML}</tbody>
-              </table>
+          <div style="border:1.5px solid #000;border-radius:8px;overflow:hidden;margin-bottom:8px;">
+            <div style="background:#f1f5f9;border-bottom:1.5px solid #000;padding:4px 8px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
+              <span>اقلام تحویل داده شده</span>
+              <span>جمع کل: ${totalQty} عدد</span>
             </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;">
+              <tbody>${itemsRowsHTML}</tbody>
+            </table>
+          </div>
 
-            <div style="border:1.5px dashed #475569;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#fcfcfc;">
-              <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">فرستنده:</div>
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:14px;font-weight:900;">${sender.name}</span>
-                <span style="font-size:12px;font-family:monospace;font-weight:700;" dir="ltr">${sender.phone || '-'}</span>
-              </div>
-            </div>
-
-            <div style="border:1.5px solid #000;border-radius:8px;padding:8px 10px;background:#f8fafc;">
-              <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:3px;">گیرنده:</div>
-              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;">
-                <span><strong>شهر:</strong> ${city}</span>
-                <span><strong>فامیلی:</strong> ${receiver}</span>
-              </div>
-              <div style="font-size:13px;border-top:1px dashed #cbd5e1;padding-top:3px;margin-top:3px;">
-                <strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;font-weight:900;">${phone}</span>
-              </div>
+          <div style="border:1.5px dashed #475569;border-radius:8px;padding:7px 9px;margin-bottom:7px;background:#fcfcfc;">
+            <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">فرستنده:</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:13px;font-weight:900;">${sender.name}</span>
+              <span style="font-size:11.5px;font-family:monospace;font-weight:700;" dir="ltr">${sender.phone || '-'}</span>
             </div>
           </div>
 
-          <div style="border-top:1.5px solid #000;padding-top:8px;margin-top:8px;font-size:10px;font-weight:700;display:flex;justify-content:space-between;">
+          <div style="border:1.5px solid #000;border-radius:8px;padding:7px 9px;background:#f8fafc;margin-bottom:8px;">
+            <div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:2px;">گیرنده:</div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:2px;">
+              <span><strong>شهر:</strong> ${city}</span>
+              <span><strong>فامیلی:</strong> ${receiver}</span>
+            </div>
+            <div style="font-size:12.5px;border-top:1px dashed #cbd5e1;padding-top:2px;margin-top:2px;">
+              <strong>موبایل:</strong> <span dir="ltr" style="font-family:monospace;font-weight:900;">${phone}</span>
+            </div>
+          </div>
+
+          <div style="border-top:1.5px solid #000;padding-top:6px;margin-top:10px;font-size:10px;font-weight:700;display:flex;justify-content:space-between;">
             <span>امضاء تحویل‌دهنده</span>
             <span>مهر / امضاء باربری</span>
           </div>
