@@ -20,9 +20,9 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* Full-Page Responsive Print - Zero Blank Pages */
+    /* Full-Page Responsive Print with Clean White Margins */
     @media print {
-      @page { margin: 4mm; }
+      @page { margin: 10mm; }
       html, body {
         width: 100% !important;
         height: 100% !important;
@@ -45,9 +45,9 @@
       }
       .a6-page {
         width: 100% !important;
-        height: 98vh !important;
-        max-height: 98vh !important;
-        margin: 0 !important;
+        height: 94vh !important;
+        max-height: 94vh !important;
+        margin: 0 auto !important;
         padding: 14px !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
@@ -223,7 +223,7 @@
       <div class="sticky top-0 card-bg bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
         <div>
           <h2 class="text-lg font-black flex items-center gap-2">🧾 تولید بیجک و لیبل (سیاه‌سفید حرفه‌ای)</h2>
-          <p class="text-[11px] text-slate-500">تمام‌صفحه در چاپ بدون صفحه خالی اضافه + پشتیبانی از چند قلم بار همزمان</p>
+          <p class="text-[11px] text-slate-500">تمام‌صفحه در چاپ با حاشیه امن ۱۰ میلی‌متری + پشتیبانی از چند قلم بار همزمان</p>
         </div>
         <button onclick="closeBijakModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 text-xl leading-none">×</button>
       </div>
