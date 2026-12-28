@@ -20,105 +20,49 @@
     .dark-mode thead { background-color: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
     .dark-mode tr:hover { background-color: #334155 !important; }
 
-    /* Hagaki print: each generated sheet occupies exactly one 100x148mm page */
+    /* Full-Page Responsive Print - Zero Blank Pages */
     @media print {
-      @page {
-        size: 100mm 148mm;
-        margin: 0;
-      }
-
+      @page { margin: 4mm; }
       html, body {
-        width: 100mm !important;
-        min-width: 100mm !important;
-        height: auto !important;
-        min-height: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow: visible !important;
         background: #fff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
+        overflow: visible !important;
       }
-
       body > *:not(#print-label-area) {
         display: none !important;
       }
-
       #print-label-area {
         display: block !important;
-        position: static !important;
-        width: 100mm !important;
-        height: auto !important;
-        min-height: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow: visible !important;
         background: #fff !important;
         color: #000 !important;
       }
-
-      #print-label-area .a6-page {
+      .a6-page {
+        width: 100% !important;
+        height: 98vh !important;
+        max-height: 98vh !important;
+        margin: 0 !important;
+        padding: 14px !important;
+        box-sizing: border-box !important;
+        box-shadow: none !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        position: relative !important;
-        width: 100mm !important;
-        height: 148mm !important;
-        min-width: 100mm !important;
-        min-height: 148mm !important;
-        max-width: 100mm !important;
-        max-height: 148mm !important;
-        box-sizing: border-box !important;
-        margin: 0 !important;
-        padding: 4mm !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        overflow: hidden !important;
         page-break-inside: avoid !important;
-        break-inside: avoid-page !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        background: #fff !important;
-        color: #000 !important;
-      }
-
-      #print-label-area .a6-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-
-      #print-label-area .a6-page > * {
-        flex-shrink: 0 !important;
-        max-width: 100% !important;
-      }
-
-      /* Keep long item descriptions and multiple rows inside the receipt sheet. */
-      #print-label-area .a6-page table {
-        table-layout: fixed !important;
-        width: 100% !important;
-      }
-
-      #print-label-area .a6-page td {
-        overflow-wrap: anywhere !important;
-        white-space: normal !important;
-        padding-top: 2px !important;
-        padding-bottom: 2px !important;
-        font-size: 9px !important;
-      }
-
-      #print-label-area .a6-page tr {
         break-inside: avoid !important;
-        page-break-inside: avoid !important;
       }
-
-      #print-label-area .a6-page div {
-        max-width: 100% !important;
+      .a6-page + .a6-page {
+        page-break-before: always !important;
+        break-before: page !important;
       }
-
-      #print-label-area .a6-page:first-child > div:nth-child(4) {
-        overflow-wrap: anywhere !important;
-      }
-    }  </style>
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen transition-colors duration-200">
 
@@ -530,9 +474,9 @@
           <div>
             <label class="block text-xs font-bold mb-1">مدل Vision هوش مصنوعی</label>
             <select id="api-model-select" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono bg-white">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (سریع و دقیق - پیشنهادی)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash (سریع و پایدار - پیشنهادی)</option>
               <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
             </select>
           </div>
           <div>
@@ -842,28 +786,11 @@
     function printBijak(mode = 'both') {
       const { page1Label, page2Receipt } = buildBijakPagesHTML();
       const area = document.getElementById('print-label-area');
-
-      // Build only the requested sheet(s): one page for each single-print action,
-      // and exactly two page containers for the combined action.
-      if (mode === 'label') {
-        area.innerHTML = page1Label;
-      } else if (mode === 'receipt') {
-        area.innerHTML = page2Receipt;
-      } else {
-        area.innerHTML = page1Label + page2Receipt;
-      }
-
-      // Wait for layout before opening the native print dialog.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.print());
-      });
+      if (mode === 'label') area.innerHTML = page1Label;
+      else if (mode === 'receipt') area.innerHTML = page2Receipt;
+      else area.innerHTML = page1Label + page2Receipt;
+      window.print();
     }
-
-    // Remove temporary print markup after the print dialog closes.
-    window.addEventListener('afterprint', () => {
-      const area = document.getElementById('print-label-area');
-      if (area) area.innerHTML = '';
-    });
 
     function checkPin() {
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -1321,11 +1248,11 @@
       currentProcessedBase64 = canvas.toDataURL('image/jpeg', 0.85);
     }
 
-    // Gemini AI OCR
+    // Gemini AI OCR (Exact rule for receiver_phone inside Notes/Description)
     async function runAIExtraction() {
       const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       const apiKey = (settings.apiKey || '').trim();
-      const model = settings.model || 'gemini-3.5-flash-lite';
+      const model = settings.model || 'gemini-2.0-flash';
       if (!apiKey) { openSettingsModal(); showToast('ابتدا کلید Gemini API را وارد کنید'); return; }
       if (!currentProcessedBase64) return;
 
@@ -1335,7 +1262,9 @@
       btn.disabled = true; btn.innerHTML = '<span>⏳</span> در حال اسکن...';
       statusText.textContent = 'در حال ارسال تصویر به هوش مصنوعی...'; warnBox.classList.add('hidden');
 
-      const prompt = `این تصویر یک بیجک / قرارداد حمل باربری ایرانی است. تمام ارقام فارسی را به انگلیسی تبدیل کن و فیلدها را با دقت استخراج کن. اگر رقمی ناخوانا است در warnings بنویس.`;
+      const prompt = `این تصویر یک بیجک / قرارداد حمل باربری ایرانی است. تمام ارقام فارسی را به انگلیسی تبدیل کن و فیلدها را با دقت استخراج کن.
+قانون بسیار مهم برای شماره گیرنده (receiver_phone): شماره موبایل مشتری/گیرنده (که با 09 شروع می‌شود) در بسیاری از بیجک‌ها داخل کادر «توضیحات» یا کنار «فاکتور ندارد» نوشته شده است. حتماً آن شماره را استخراج کن و در فیلد receiver_phone قرار بده و در extra_details تکرارش نکن.
+اگر رقمی ناخوانا است در warnings بنویس.`;
       const schema = {
         type: 'OBJECT',
         properties: {
@@ -1387,7 +1316,7 @@
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       document.getElementById('sheet-url-input').value = s.sheetUrl || DEFAULT_SHEET_URL;
       document.getElementById('api-key-input').value = s.apiKey || '';
-      document.getElementById('api-model-select').value = s.model || 'gemini-3.5-flash-lite';
+      document.getElementById('api-model-select').value = s.model || 'gemini-2.0-flash';
       document.getElementById('pin-setting-input').value = s.pin || '';
       renderSettingsSenders();
       document.getElementById('settings-modal').classList.remove('hidden');
